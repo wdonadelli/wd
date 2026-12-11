@@ -1,0 +1,25 @@
+<div>
+	<h4>wdForm</h4>
+
+	<form action="eg/target.php" data-wd-form="@call{labRequisicao}" style="display: flex; flex-direction: column;">
+
+		<label for="EMAIL">email</label>
+		<input type="email" multiple="true" id="EMAIL" name="EMAIL" value="wd@wd, loko@loko" />
+
+		<label for="ARQUIVO">file</label>
+		<input type="file" id="ARQUIVO" name="ARQUIVO" />
+
+		<label for="DATATEMPO">datetime</label>
+		<input type="datetime" name="DATATEMPO" id="DATATEMPO" />
+
+		<div style="display: flex;">
+			<button type="submit" formmethod="POST" name="submit" value="POST">POST</button>
+			<button type="submit" formmethod="GET" name="submit" value="GET">GET</button>
+			<button type="submit" formnovalidate="true" name="submit" value="ANY">ANY</button>
+		</div>
+
+	</form>
+	<pre id="labRequisicao"></pre>
+
+</div>
+

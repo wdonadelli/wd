@@ -1,4 +1,10 @@
-function labRequisicao(x) {if (x.ok) console.log(x.result);}
+function labRequisicao(x) {
+	if (x.ok) {
+		console.log(x.result);
+		if (document.getElementById("labRequisicao"))
+			document.getElementById("labRequisicao").innerText = x.result;
+	}
+}
 
 /*-- Montar WD --*/
 function montar_wd(lista, tipo) {
@@ -59,7 +65,7 @@ function lista_menu() {
 	const re       = /(\w+)\.\w+/
 	const scripts  = Array.from(document.querySelectorAll("[data-library]"));
 	const pacotes  = scripts.map((v) => v.getAttribute("src").match(re)[1]);
-	const exemplos = ["wdFilter", "wdMask", "wdRepeat", "wdDrag", "wdDrop", "wdMove", "wdSlide", "wdLoad", "wdSubmit"];
+	const exemplos = ["wdFilter", "wdMask", "wdRepeat", "wdDrag", "wdDrop", "wdMove", "wdSlide", "wdLoad", "wdForm"];
 	return [["Pacotes"].concat(pacotes.sort()), ["Exemplos"].concat(exemplos.sort()), "&#x1F4BE;Biblioteca", "Manutenção"];
 }
 

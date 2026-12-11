@@ -14,6 +14,8 @@
 	Os nomes dos atributos CSS devem ser strings contendo as classes separadas por espaço.
 **/
 const __DEVICE = {
+	/**. '{array list}: Registra os elementos vinculados à ferramenta.**/
+	heap: [],
 	/**. '{string log}: Registra o tipo do dispositivo a partir do tamanho da tela atual.**/
 	log: null,
 	/**. '{object devices}: Registra a lista de nomes dos dispositivos e suas características.**/
@@ -51,19 +53,54 @@ const __DEVICE = {
 		}
 		return false;
 	},
-	/**. '{void attach(node node, object data)}: Define atributos CSS ao nó conforme os tipos de dispositivos definidos em '{data}**/
-	attach: function(node, data) {
-		data = __Type(data).object ? data : {};
-		const rules = this.rules;
+	/**. '{void main(node node, object devices)}: Define atributos CSS ao nó conforme os tipos de dispositivos definidos em '{data}**/
+	main: function(node, devices) {
 		/*-- removendo css --*/
-		for (let i in rules) {
-			if (rules[i] === 0 && i in data)
-				__HTML(node, {classList: {remove: data[i]}});
+		for (let i in this.rules) {
+			if (this.rules[i] === 0 && i in devices)
+				__HTML(node, {classList: {remove: devices[i]}});
 		}
-		/*-- adcionando css --*/
-		for (let i in rules) {
-			if (rules[i] === 1 && i in data) __HTML(node, {classList: {add: data[i]}});
+		/*-- adicionando css --*/
+		for (let i in this.rules) {
+			if (this.rules[i] === 1 && i in devices)
+			  __HTML(node, {classList: {add: devices[i]}});
 		}
 		return;
+	},
+	/**. '{void attach(node input, object devices)}: Atribui o mecanismo de controle dos atributos CSS:
+	|Argumento|Descrição|
+	|'{input}|Elemento a receber a ferramenta|
+	|'{devices}|Objeto contendo os tipos de dispositivos e os atributos CSS vinculados|**/
+	attach: function(input, devices) {
+		if (!(input instanceof HTMLElement) || !__Type(devices).object) return;
+		const data = {
+		  class:   __HEAP.getAttr(input,  "class"),
+		  devices: devices,
+		};
+		__HEAP.attach(input, data, this);
+		/*-- construindo o elemento --*/
+		this.heap.push(input);
+		this.main(input, devices);
+		return;
+	},
+	/**. '{void detach(node input)}: Remove o mecanismo do elemento de entrada de texto.**/
+	detach: function(input) {
+		if (__HEAP.data(input, this) === null) return;
+		const data = __HEAP.data(input, this);
+		this.heap  = this.heap.filter(function(v,i,a) {return v !== input;});
+		return;
+	},
+  /**. '{void resize(object ev)}: Disparador ao mudar tamanho de tela.**/
+	resize: function(ev) {
+	  if (__DEVICE.changeDevice)
+	    this.heap.forEach(function(v,i,a) {
+	      const data = __HEAP.data(v, this);
+	      this.main(v, data.devices);
+	    }, this);
+	  return;
+	},
+  /**. '{void handleEvent(object ev)}: Disparador principal do objeto.**/
+	handleEvent: function(ev) {
+	  return ev.type in this ? this[ev.type](ev) : undefined;
 	},
 };

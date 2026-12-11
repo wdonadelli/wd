@@ -286,7 +286,7 @@ const __REQUEST = {
 		}
 		return;
 	},
-	/**. '{object submit(object ev, object data)}: Captura os dados do formulário a partir do evento '{submit} e concatena com os dados de '{data} para retornar um objeto contendo as definições para efetuar a requisição com o método '{send}.**/
+	/**. '{object submit(object ev, object data)}: Captura os dados do formulário HTML a partir do evento '{submit}, concatena-os com os dados do argumento '{data} e retorna um objeto contendo as definições para uso no método '{send}.**/
 	submit: function(ev, data) {
 		data = __Type(data).object ? data : {};
 		const attr  = __FORMDATA.data(ev.target, ev.submitter || document.activeElement || null);
@@ -296,7 +296,6 @@ const __REQUEST = {
 		const info = attr.submit.toSubmit(data.url, data.method);
 		const head = data.headers ? new __DataSet(data.headers) : new __DataSet();
 		if (attr.enctype) head.append("Content-Type", attr.enctype);
-		//head.append("Content-Type", attr.enctype ? attr.enctype : info.ctype);
 		data.url     = info.url;
 		data.body    = info.body;
 		data.headers = head.toHeaders;

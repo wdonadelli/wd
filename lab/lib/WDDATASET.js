@@ -66,9 +66,9 @@ const WDDATASET = {
 			this[ev.detail](ev);
 		return;
 	},
-	/**. '{object onresize(object ev)}: Define os procedimentos durante o evento '{resize} (documento).**/
+	/**FIXME apagar?. '{object onresize(object ev)}: Define os procedimentos durante o evento '{resize} (documento).**/
 	onresize: function(ev) {
-		["wdDevice"].forEach(function(name,i,a) {this[name](ev);}, this);
+		[].forEach(function(name,i,a) {this[name](ev);}, this);
 		return;
 	},
 	/**. '{object onclick(object ev)}: Define os procedimentos durante o evento '{onclick} (alvo).**/
@@ -80,12 +80,15 @@ const WDDATASET = {
 	},
 	/**. '{object onsubmit(object ev)}: Define os procedimentos durante o evento '{onsubmit} (alvo).**/
 	onsubmit: function(ev) {
-		ev.preventDefault();
-		["wdSubmit"].forEach(function(name,i,a) {
+		[].forEach(function(name,i,a) {
 			if ("dataset" in ev.target && name in ev.target.dataset) this[name](ev);
 		}, this);
 		return;
 	},
+
+
+
+
 
 
 	/*-- ATRIBUTOS PERMANENTES -------------------------------------------------*/
@@ -102,42 +105,10 @@ const WDDATASET = {
 		return;
 	},
 
-	/*
-	|'{url}|Sim|Sim|Sim|Dado obrigatório que define o alvo da requisição ou leitura.|
-	|'{call}|Sim|Sim|Sim|Disparador a ser chamado durante a interação.|
-	|'{type}|Sim|Sim|Sim|Define o tipo de resposta.|
-	|'{timeout}|Sim|Não|Sim|Inteiro que define o tempo máximo da interação em milissegundos, se implementado.|
-	|'{headers}|Sim|Não|Sim|Define o cabeçalho com as informações a enviar na interação.|
-	|'{body}|Sim|Não|Sim|Define os dados a serem enviados na interação.|
-	|'{method}|Sim|Não|Sim|Define a forma a realizar a interação (GET, POST, HEAD...).|
-	- a{async}@href{https://developer.mozilla.org/pt-BR/docs/Web/API/XMLHttpRequest#async}target{_blank} (boolean);
-	- a{user}@href{https://developer.mozilla.org/pt-BR/docs/Web/API/XMLHttpRequest#user}target{_blank} (string);
-	- a{password}@href{https://developer.mozilla.org/pt-BR/docs/Web/API/XMLHttpRequest#password}target{_blank} (string);
-	- a{withCredentials}@href{https://developer.mozilla.org/en-US/docs/Web/API/XMLHttpRequest/withCredentials}target{_blank} (boolean);
-	- a{overrideMimeType}@href{https://developer.mozilla.org/pt-BR/docs/Web/API/XMLHttpRequest#overridemimetype}target{_blank}
-	*/
-
-	wdSubmit: function(ev) {
-		if (ev.type !== "submit") return;
-		const data = this.attr(ev.target.dataset.wdSubmit, {call: "function", timeout: "number", async: "boolean", withCredentials: "boolean"});
-		//console.log(__REQUEST.submit(ev, data))
-		__REQUEST.send(__REQUEST.submit(ev, data));
-		return;
-	},
 
 
 
-	/**. '{void wdDevice(object ev)}: Manipula classes de estilos conforme tipo de dispositivo (ver '{__DEVICE}).**/
-	wdDevice: function(ev) {
-		if (ev.type !== "resize" && ev.type !== "wddataset") return;
-		if (ev.type === "resize" && !__DEVICE.changeDevice)  return;
-		const query = ev.type === "resize" ? Array.from(document.querySelectorAll("[data-wd-device]")) : [ev.target];
-		query.forEach(function(elem,i,a) {
-			const data = this.attr(elem.dataset.wdDevice);
-			if (data) __DEVICE.attach(elem, data);
-		}, this);
-		return;
-	},
+
 	/*-- ATRIBUTOS SEM REGISTRO ------------------------------------------------*/
 	/**. '{void wdLoad(object ev)}: Carrega um conteúdo externo:
 	|Nome|Tipo|Opcional|Descrição|
@@ -254,6 +225,52 @@ const WDDATASET = {
 		if (data) __MOVE.attach(ev.target, data.key);
 		return;
 	},
+	/**. '{void wdDevice(object ev)}: Define elementos para fins de controle de atributos CSS (ver '{__DEVICE}):
+	|Nome|Tipo|Opcional|Descrição|
+	|'{phone}|string|Sim|Atributos CSS a serem aplicados em telas pequenas (var{0 <= x < 600})|
+	|'{tablet}|string|Sim|Atributos CSS a serem aplicados em telas Medianas (var{600 <= x < 768})|
+	|'{desktop}|string|Sim|Atributos CSS a serem aplicados em telas maiores (var{768 <= x})|
+	|'{mobile}|string|Sim|Atributos CSS a serem aplicados em telas diferentes de '{desktop} (var{0 <= x < 768px})|
+	|""Tabela de configuração do atributo wdDevice""|**/
+	wdDevice: function(ev) {
+		const data = this.attr(ev.target.dataset.wdDevice);
+		delete ev.target.dataset.wdDevice;
+		if (data) __DEVICE.attach(ev.target, data);
+		return;
+	},
+
+
+
+
+
+
+	/*
+	|'{url}|Sim|Sim|Sim|Dado obrigatório que define o alvo da requisição ou leitura.|
+	|'{call}|Sim|Sim|Sim|Disparador a ser chamado durante a interação.|
+	|'{type}|Sim|Sim|Sim|Define o tipo de resposta.|
+	|'{timeout}|Sim|Não|Sim|Inteiro que define o tempo máximo da interação em milissegundos, se implementado.|
+	|'{headers}|Sim|Não|Sim|Define o cabeçalho com as informações a enviar na interação.|
+	|'{body}|Sim|Não|Sim|Define os dados a serem enviados na interação.|
+	|'{method}|Sim|Não|Sim|Define a forma a realizar a interação (GET, POST, HEAD...).|
+	- a{async}@href{https://developer.mozilla.org/pt-BR/docs/Web/API/XMLHttpRequest#async}target{_blank} (boolean);
+	- a{user}@href{https://developer.mozilla.org/pt-BR/docs/Web/API/XMLHttpRequest#user}target{_blank} (string);
+	- a{password}@href{https://developer.mozilla.org/pt-BR/docs/Web/API/XMLHttpRequest#password}target{_blank} (string);
+	- a{withCredentials}@href{https://developer.mozilla.org/en-US/docs/Web/API/XMLHttpRequest/withCredentials}target{_blank} (boolean);
+	- a{overrideMimeType}@href{https://developer.mozilla.org/pt-BR/docs/Web/API/XMLHttpRequest#overridemimetype}target{_blank}
+	*/
+
+	wdForm: function(ev) {
+		const data = this.attr(ev.target.dataset.wdForm, {call: "function", timeout: "number", async: "boolean", withCredentials: "boolean"});
+		delete ev.target.dataset.wdForm;
+		if (data) __FORMDATA.attach(ev.target, data);
+		return;
+	},
+
+
+
+
+
+
 	/*--------------------------------------------------------------------------*/
 	/**. '{void handleEvent(object ev)}: Manipular principal do objeto.**/
 	handleEvent: function(ev) {
@@ -272,9 +289,10 @@ window.addEventListener("load",       __HASH);
 window.addEventListener("wdreload",   __HASH);
 window.addEventListener("resize",     __HASH);
 window.addEventListener("hashchange", __HASH);
+window.addEventListener("resize",     __DEVICE);
 window.addEventListener("load",        WDDATASET);
-window.addEventListener("resize",      WDDATASET);
+//window.addEventListener("resize",      WDDATASET);//FIXME apagar se não tiver nenhum elemento aqui
 window.addEventListener("click",       WDDATASET);
-window.addEventListener("submit",      WDDATASET);
+//window.addEventListener("submit",      WDDATASET);
 document.addEventListener("wddataset", WDDATASET);
 document.addEventListener("wdreload",  WDDATASET);

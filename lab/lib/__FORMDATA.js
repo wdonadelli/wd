@@ -39,16 +39,61 @@ const __FORMDATA = {
 	/**. '{any value(node node, any value)}: Define ou retorna o valor da propriedade/atributo '{value} do nó de formulário.**/
 	value: function(node, value) {
 		const type = this.type(node);
+		/*-- formulário --*/
 		if (type in __FORMTYPES)
 			return __FORMTYPES[type](node, value);
+		/*-- obter --*/
 		if (value === undefined)
 			return "value" in node ? node.value : node.getAttribute("value");
+		/*-- definir --*/
 		if ("value" in node)
 			node.value = value;
 		else
 			node.setAttribute("value", value);
 		return this.value(node);
 	},
+
+  /**. '{integer ferror(node field)}: Retorna um inteiro que indica o tipo de erro do campo de formulário:
+  |Retorno|Descrição|
+  |0|O campo não possui erro ou não é um campo de formulário|
+  |1|O campo possui erro personalizado com o atributo '{setCustomValidity}|
+  |2|O campo possui erro identificado conforme parâmetros da biblioteca|
+  |3|O campo possui erro identificado com o método '{checkValidity}|**/
+  ferror: function(field) {
+    const noField = !("setCustomValidity" in field);
+    const custom  = !noField && field.validationMessage.trim().length > 0;
+    const library = !noField && field.value !== "" && this.value(field) === "";
+    const general = !noField && !field.checkValidity();
+    return noField ? 0 : (custom ? 1 : (library ? 2 : (general ? 3: 0)));
+  },
+
+
+  freport: function(field) {
+    const error = this.ferror(field);
+    if (error > 0) {
+      const custom = error === 1 ? field.validationMessage.trim() : "";
+
+
+
+
+
+    }
+    return;
+
+
+
+
+
+//reportValidity
+
+
+  },
+
+
+
+
+
+
 	/**. '{array fields(node form)}: Retorna uma lista de objetos contendo os dados dos campos de formulário:
 	|Dado|Tipo|Descrição|
 	|'{field}|'{node}|Campo do formulário|
@@ -76,10 +121,20 @@ const __FORMDATA = {
 	- se '{text} for indefinido, verificará se o valor do campo está incorreto;
 	- se '{text} for um conteúdo textual, uma mensagem de erro personalizada será atribuída; e
 	- se '{text} for nulo, a mensagem de erro personalizada será removida.**/
-	error: function(node, text) {
+	error2: function(node, show, text) {
 		if (!("setCustomValidity" in node)) return false;
+		node.setCustomValidity("")
+		/*-- checando erro --*/
+		if (text === undefined) {
+			const error = !node.checkValidity() || (node.value !== "" && this.value(node) === "");
+			if (error && node.checkValidity())
+				node.setCustomValidity("cagou legal mano");
+			if (error && show === true)
+				"qreportValidity" in node ? node.reportValidity() : __SIGNAL.alert(this.type(node), this.messages.pattern, ["OK"]);
+			return error;
+		}
 		let data = null;
-		/*-- lendo mensagem de erro --*/
+		/*-- obtendo mensagem de erro --*/
 		if (text === undefined) {
 			if (!node.checkValidity())
 				data = node.validationMessage.trim();
@@ -88,7 +143,7 @@ const __FORMDATA = {
 		}
 		/*-- definindo mensagem de erro (substituir node.reportValidity()) --*/
 		else {
-			node.setCustomValidity(String(text === null ? "" : text).trim());
+			node.setCustomValidity(text === null ? "" : text).trim();
 			return this.error(node);
 		}
 		/*-- imprimindo mensagem --*/
@@ -100,7 +155,8 @@ const __FORMDATA = {
 				attr["aria-labelledby"] = label.id;
 			}
 			//FIXME que porra é essa?
-			__WINDOW.add(__DOM({tag: "div", attr: attr}).tag, "float", node);
+			node.reportValidity();
+			//__WINDOW.add(__DOM({tag: "div", attr: attr}).tag, "float", node);
 		}
 		return !node.checkValidity();
 	},
@@ -143,4 +199,107 @@ const __FORMDATA = {
 		});
 		return attr;
 	},
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+//==============================================================================
+//Fazer o mesmo que foi feito com o __DEVICE
+//==============================================================================
+
+
+
+
+
+
+
+
+
+  /**. '{void attach(node input, object devices)}: Atribui o mecanismo de submissão e controle de formulário:
+	|Argumento|Descrição|
+	|'{input}|Elemento a receber a ferramenta|
+	|'{devices}|Objeto contendo os tipos de dispositivos e os atributos CSS vinculados|**/
+	attach: function(input, request) {
+		if (!(input instanceof HTMLFormElement)) return;
+		const data = {request: __Type(request).object ? request : {}};
+		__HEAP.attach(input, data, this);
+		/*-- construindo o elemento --*/
+		input.addEventListener("submit", this);
+		input.addEventListener("input", this);
+		return;
+	},
+	/**. '{void detach(node input)}: Remove o mecanismo do elemento de entrada de texto.**/
+	detach: function(input) {
+		if (__HEAP.data(input, this) === null) return;
+		const data = __HEAP.data(input, this);
+		input.removeEventListener("submit", this);
+		input.removeEventListener("input", this);
+		return;
+	},
+  /**. '{void submit(object ev)}: Disparador ao submeter um formulário.**/
+	submit: function(ev) {
+	  ev.preventDefault();
+	  alert("Formulário");
+		//__REQUEST.send(__REQUEST.submit(ev, data));
+	  return;
+	},
+	/**. '{void input(object ev)}: Disparador para avaliar erro em campos de formulários.**/
+	input: function(ev) {
+
+
+	},
+	/**. '{void handleEvent(object ev)}: Disparador principal do objeto.**/
+	handleEvent: function(ev) {
+	  return ev.type in this ? this[ev.type](ev) : undefined;
+	},
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 };
