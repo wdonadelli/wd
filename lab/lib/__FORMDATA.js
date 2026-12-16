@@ -17,10 +17,10 @@ const __FORMDATA = {
 	},
 	/**. '{boolean hasMask(node node)}: Informa se o campo tem máscara nativa.**/
 	hasMask: function(node) {
-		if (this.type(node) !== null) {
-			const error = "A1!@#$%¨&*()+";
-			const clone = node.cloneNode();
-			try {clone.value = error;} catch(e) {}
+    if (this.type(node) !== null) {
+		  const error = "A1!@#$%¨&*()+";
+		  const clone = node.cloneNode();
+	    	try {clone.value = error;} catch(e) {}
 			return clone.value !== error;
 		}
 		return false;
@@ -52,153 +52,47 @@ const __FORMDATA = {
 			node.setAttribute("value", value);
 		return this.value(node);
 	},
-
-  /**. '{integer ferror(node field)}: Retorna um inteiro que indica o tipo de erro do campo de formulário:
-  |Retorno|Descrição|
-  |0|O campo não possui erro ou não é um campo de formulário|
-  |1|O campo possui erro personalizado com o atributo '{setCustomValidity}|
-  |2|O campo possui erro identificado conforme parâmetros da biblioteca|
-  |3|O campo possui erro identificado com o método '{checkValidity}|**/
-  ferror: function(field) {
-    const noField = !("setCustomValidity" in field);
-    const custom  = !noField && field.validationMessage.trim().length > 0;
-    const library = !noField && field.value !== "" && this.value(field) === "";
-    const general = !noField && !field.checkValidity();
-    return noField ? 0 : (custom ? 1 : (library ? 2 : (general ? 3: 0)));
+	/**. '{string label(node node)}: Retorna o rótulo associado ao elemento.**/
+	label: function(node) {
+    if (node.labels && node.labels.length > 0)
+      return Array.from(node.labels).map(function(v,i,a) {return v.textContent.trim();}).join(" ");
+    if (node.hasAttribute("aria-labelledby"))
+      return node.getAttribute("aria-labelledby").trim().split(/\s+/).map(function(v,i,a) {
+        return document.getElementById(v).textContent.trim();
+      }).join(" ");
+    return (node.hasAttribute("aria-label") ? node.getAttribute("aria-label") : node.textContent).trim();
+	},
+  /**. '{boolean checkError(node field)}: Informa se o campo de formulário possui erro.**/
+  checkError: function(field) {
+    return "checkValidity" in field ? !field.checkValidity() : false;
   },
-
-
-  freport: function(field) {
-    const error = this.ferror(field);
-    if (error > 0) {
-      const custom = error === 1 ? field.validationMessage.trim() : "";
-
-
-
-
-
+  /**. '{string customError(node field, string value)}: Define e retorna a mensagem de erro do campo de formulário.**/
+  customError: function(field, value) {
+    if ("setCustomValidity" in field) {
+      if (arguments.length > 1)
+        field.setCustomValidity(value === undefined || value === null || String(value).trim() === "" ? "" : String(value).trim());
+      return field.validationMessage;
+    }
+    return "";
+  },
+  /**. '{string reportError(node field)}: Dispara a mensagem de erro do campo de formulário.**/
+  reportError: function(field) {
+    if (this.checkError(field)) {
+      ("reportValidity" in field ? field.reportValidity() : alert(this.customError(field)));
+      field.focus();
     }
     return;
-
-
-
-
-
-//reportValidity
-
-
   },
-
-
-
-
-
-
-	/**. '{array fields(node form)}: Retorna uma lista de objetos contendo os dados dos campos de formulário:
-	|Dado|Tipo|Descrição|
-	|'{field}|'{node}|Campo do formulário|
-	|'{tag}|'{string}|Tipo de elemento|
-	|'{type}|'{string}|Tipo de campo|
-	|'{name}|'{string}|Nome do campo|
-	|'{value}|'{any}|Valor do campo|
-	|'{error}|'{boolean}|Informa se o valor do campo contém erro|
-	|'{submit}|'{boolean}|Informa se o campo está adequado ao objeto '{FormData}|**/
-	fields: function(form, ignore) {
-		const data = new FormData(form);
-		return Array.from(form.elements).map(function(v,i,a) {
-			return {
-				field:  v,
-				tag:    this.tag(v),
-				type:   this.type(v),
-				name:   v.name.trim(),
-				value:  this.value(v),
-				error:  !v.checkValidity(),
-				submit: data.get(v.name) === v.value, //FIXME não funciona para file
-			};
-		}, this);
+  /**. '{string mainError}: Retorna uma mensagem de texto padrão para erro de formulário.**/
+	get mainError() {
+		return __HTML("input", {pattern: "[0-9]", value: "ABC", lang: __LANG.value.join(" ")}).validationMessage.replace("[0-9]", "");
 	},
-	/**. '{boolean error(node node, string text)}: Define ou retorna se o campo de formulário é inválido:
-	- se '{text} for indefinido, verificará se o valor do campo está incorreto;
-	- se '{text} for um conteúdo textual, uma mensagem de erro personalizada será atribuída; e
-	- se '{text} for nulo, a mensagem de erro personalizada será removida.**/
-	error2: function(node, show, text) {
-		if (!("setCustomValidity" in node)) return false;
-		node.setCustomValidity("")
-		/*-- checando erro --*/
-		if (text === undefined) {
-			const error = !node.checkValidity() || (node.value !== "" && this.value(node) === "");
-			if (error && node.checkValidity())
-				node.setCustomValidity("cagou legal mano");
-			if (error && show === true)
-				"qreportValidity" in node ? node.reportValidity() : __SIGNAL.alert(this.type(node), this.messages.pattern, ["OK"]);
-			return error;
-		}
-		let data = null;
-		/*-- obtendo mensagem de erro --*/
-		if (text === undefined) {
-			if (!node.checkValidity())
-				data = node.validationMessage.trim();
-			else if (node.value !== "" && this.value(node) === "")
-				data = `${this.type(node)}: ${this.messages.pattern}`;
-		}
-		/*-- definindo mensagem de erro (substituir node.reportValidity()) --*/
-		else {
-			node.setCustomValidity(text === null ? "" : text).trim();
-			return this.error(node);
-		}
-		/*-- imprimindo mensagem --*/
-		if (data !== null) {
-			const label = "labels" in node && node.labels.length > 0 ? node.labels[0] : null;
-			const attr  = {role: "alert", textContent: data, className: "css-wd-form-error"};
-			if (label !== null) {
-				label.id = label.id.trim() === "" ? __ID.value : label.id;
-				attr["aria-labelledby"] = label.id;
-			}
-			//FIXME que porra é essa?
-			node.reportValidity();
-			//__WINDOW.add(__DOM({tag: "div", attr: attr}).tag, "float", node);
-		}
-		return !node.checkValidity();
-	},
-	/**. '{object messages}: Retorna um objeto com mensagens de erros para campos de formulários.**/
-	get messages() {
-		const lang = __LANG.value.join(" ");
-		const data = {
-			pattern:  __HTML("input", {pattern: "[0-9]", value: "ABC", lang: lang}),
-			required: __HTML("input", {required: true,   value: "",    lang: lang}),
-		};
-		for (let i in data)
-			data[i] = data[i].validationMessage;
-		return data;
-	},
-	/**. '{object data(node field)}: Retorna os dados do formulário a partir do nó de formulário e seu campo invocador:
-	|Propriedade|Tipo|Descrição|
-	|'{action}|'{string}|A URL definida no formulário|
-	|'{enctype}|'{string}|O tipo de conteúdo de dados|
-	|'{method}|'{string}|O método de envio|
-	|'{noValidate}|'{boolean}|Se é para verificar validade dos campos|
-	|'{submit}|'{object}|Uma instância de '{__DataSet} com os dados do campo a submeter|**/
-	data: function(form, submitter) {
-		const type = submitter ? __FORMDATA.type(submitter) : null;
-		const invk = (type === "submit" || type === "image") && submitter.form === form;
-		const attr = {action: "formAction", enctype: "formEnctype", method: "formMethod", noValidate: "formNoValidate"};
-		for (let i in attr) {
-			let base = [i.toLowerCase(), attr[i].toLowerCase()];
-			attr[i] = invk && submitter.hasAttribute(base[1]) ? submitter[attr[i]] : (form.hasAttribute(base[0]) ? form[i] : null);
-		}
-		attr.noValidate = attr.noValidate ? true : false;
-		attr.submit     = new __DataSet();
-		/*-- capturar campos para submeter --*/
-		this.fields(form).forEach(function(v,i,a) {
-			if (v.submit || (v.field === submitter && v.field.name.trim() !== "")) {
-				if (!v.error || attr.noValidate)
-					attr.submit.append(v.name, !v.error ? v.value : v.field.value);
-				else
-					return this.error(v.field);
-			}
-		});
-		return attr;
-	},
+
+
+
+
+
+
 
 
 
@@ -240,8 +134,64 @@ const __FORMDATA = {
 //==============================================================================
 //Fazer o mesmo que foi feito com o __DEVICE
 //==============================================================================
+  /**. '{object attributes(node form, node submit)}: Retorna os dados dos atributos de formulário ou do botão de submissão, ou nulo se inexistente:
+	|Propriedade|Tipo|Descrição|
+	|'{action}|'{string}|A URL definida no formulário|
+	|'{enctype}|'{string}|O tipo de conteúdo de dados|
+	|'{method}|'{string}|O método de envio|
+	|'{noValidate}|'{boolean}|Se é para verificar validade dos campos|	**/
+  attributes: function(form, submit) {
+    const isOK = submit instanceof HTMLElement && submit.form === form && (/^(submit|image)$/).test(this.type(submit));
+    const data = {action: "formAction", enctype: "formEnctype", method: "formMethod", noValidate: "formNoValidate"};
+    for (let i in data)
+      data[i] = isOK && submit.hasAttribute(data[i].toLowerCase()) ? submit[data[i]] : (form.hasAttribute(i.toLowerCase()) ? form[i] : null);
+    data.noValidate = data.noValidate === null ? false : data.noValidate;
+    return data;
+  },
+  /**. '{object dataset(node form, node submit)}: Retorna o conjunto de dados do formulário para submissão (ver '{__DataSet})**/
+	dataset: function(form, submit) {
+	  const data = new __DataSet();
+	  const send = /^(text|password|email|url|tel|search|number|range|date|datetime(\-local)?|month|week|time|checkbox|radio|file|color|hidden|textarea|select)$/;
+	  for (let i = 0; i < form.length; i++) {
+	    let name  = form[i].name.trim();
+	    let type  = this.type(form[i]);
+	    let value = this.value(form[i]);
+	    let invk  = (/^(image|submit)/).test(type) && form[i] === submit;
+	    if (name === "" || value === null || form[i].disabled)    continue;
+	    if (!invk && !send.test(type)) continue;
+	    data.append(name, value);
+	  }
+	  return data;
+	},
 
 
+	//TODO
+	/**. '{object toSubmit(any action, string method)}: O argumento '{action} é a URL (string ou objeto URL) e o argumento '{method} é o método da requisição. O método retorna um objeto com as seguintes propriedades para fins de requisição XMLHttpRequest, devendo inicialmente povoar o objeto com os valores de formulário e depois chamar o método:
+	|Nome|Descrição|
+	|url|URL a ser utilizada na requisição|
+	|ctype|O '{content-type} a ser informado no cabeçalho, dependendo do método|
+	|body|O corpo da requisição, a depender do método|**/
+	toSubmit: {
+		value: function(action, method) {
+			/*-- https://developer.mozilla.org/pt-BR/docs/Web/HTTP/Methods --*/
+			/*-- https://developer.mozilla.org/en-US/docs/Web/HTML/Element/form --*/
+			method        = String(method).toLowerCase().trim();
+			const hasBody = {get: 0, head: 0, post: 1, put: 1, delete: 1, connect: 1, options: 0, trace: 0, patch: 1};
+			const check   = new __Type(action);
+			const ctype   = {post: "multipart/form-data", get: "application/x-www-form-urlencoded", text: "text/plain"};
+			const data    = {
+				url:   check.instanceOf("URL") ? action.href : (check.nonempty ? action : ""),
+				ctype: hasBody[method] === 1 ? ctype.post : ctype.get,
+				body:  hasBody[method] === 1 ? this.toFormData : null
+			};
+			if (hasBody[method] !== 1) {
+				const dataset = new this.constructor(data.url);
+				dataset.import(this);
+				data.url = data.url.split("?")[0]+"?"+dataset.toSearch;
+			}
+			return data;
+		}
+	},
 
 
 
@@ -270,15 +220,48 @@ const __FORMDATA = {
 		input.removeEventListener("input", this);
 		return;
 	},
+
+
+	/*
+	submit: função a ser chamada após sucesso na submissão
+	call:   função a ser chamada após a submit => efetua a requisição
+	check:  função a ser chamada a cada interação com o formulário
+	  retorna uma string
+	    se vazia  => sem erro
+	    não vazia => marca o erro
+
+
+
+
+
   /**. '{void submit(object ev)}: Disparador ao submeter um formulário.**/
 	submit: function(ev) {
 	  ev.preventDefault();
-	  alert("Formulário");
-		//__REQUEST.send(__REQUEST.submit(ev, data));
+	  /*-- checar validade dos campos --*/
+
+	  /*-- checar validade do formulário --*/
+	  if (!ev.currentTarget.checkValidity()) {
+	    ev.currentTarget.reportValidity();
+	    return;
+	  }
+	  /*-- capturar dados dos campos --*/
+
+
+
+
+
+
+
+
+	  const attr = this.attributes(ev.target, ev.submitter || document.activeElement || null);
+	  const data = this.dataset(ev.target, ev.submitter || document.activeElement || null)
+	  console.log({attr: attr, data: data, POST: data.toFormData, GET: data.toURLSearchParams.toString()});
+
 	  return;
 	},
 	/**. '{void input(object ev)}: Disparador para avaliar erro em campos de formulários.**/
 	input: function(ev) {
+	  console.log(ev, ev.currentTarget);
 
 
 	},
