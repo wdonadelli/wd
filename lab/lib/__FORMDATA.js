@@ -52,18 +52,28 @@ const __FORMDATA = {
 			node.setAttribute("value", value);
 		return this.value(node);
 	},
-	/**. '{string label(node node)}: Retorna o rótulo associado ao elemento.**/
+	/**. '{array label(node node)}: Retorna uma lista de rótulo atrelados ao elemento.**/
 	label: function(node) {
-    if (node.labels && node.labels.length > 0)
-      return Array.from(node.labels).map(function(v,i,a) {return v.textContent.trim();}).join(" ");
-    if (node.hasAttribute("aria-labelledby"))
-      return node.getAttribute("aria-labelledby").trim().split(/\s+/).map(function(v,i,a) {
-        return document.getElementById(v).textContent.trim();
-      }).join(" ");
-    return (node.hasAttribute("aria-label") ? node.getAttribute("aria-label") : node.textContent).trim();
+	  const labels = [];
+	  if (node.labels) {
+	    for (let i = 0; i < node.labels.length; i++)
+	      labels.push(node.labels[i].textContent.trim());
+	  }
+	  if (node.hasAttribute("aria-labelledby") && node.getAttribute("aria-labelledby").trim() !== "") {
+      const id = node.getAttribute("aria-labelledby").trim().split(/\s+/);
+      for (let i = 0; i < id.length; i++)
+	      labels.push(document.getElementById(v).textContent.trim());
+	  }
+	  if (node.hasAttribute("aria-label") && node.getAttribute("aria-label").trim() !== "") {
+	    labels.push(node.getAttribute("aria-label").trim());
+	  }
+	  if ((/^(submit|reset)$/).test(this.type(node))) {
+	    labels.push((this.tag(node) === "input" ? node.value : node.textContent).trim());
+	  }
+	  return labels;
 	},
-  /**. '{boolean checkError(node field)}: Informa se o campo de formulário possui erro.**/
-  checkError: function(field) {
+  /**. '{boolean hasError(node field)}: Informa se o campo de formulário possui erro.**/
+  hasError: function(field) {
     return "checkValidity" in field ? !field.checkValidity() : false;
   },
   /**. '{string customError(node field, string value)}: Define e retorna a mensagem de erro do campo de formulário.**/
@@ -77,16 +87,25 @@ const __FORMDATA = {
   },
   /**. '{string reportError(node field)}: Dispara a mensagem de erro do campo de formulário.**/
   reportError: function(field) {
-    if (this.checkError(field)) {
+    if (this.hasError(field)) {
       ("reportValidity" in field ? field.reportValidity() : alert(this.customError(field)));
       field.focus();
     }
     return;
   },
-  /**. '{string mainError}: Retorna uma mensagem de texto padrão para erro de formulário.**/
+  /**. '{boolean checkError(node field, function check)}: Checa o campo, define sua mensagem de erro e retorna se o erro foi encontrado.**/
+	checkError: function(field, check) {
+		const err = typeof check === "function" ? check(field) : "";
+		const ok  = err === null || err === undefined || String(err).trim() === "";
+		this.customError(field, ok ? "" : String(err).trim());
+		return !ok;
+	},
+	/**. '{string mainError}: Retorna uma mensagem de texto padrão para erro de formulário.**/
 	get mainError() {
 		return __HTML("input", {pattern: "[0-9]", value: "ABC", lang: __LANG.value.join(" ")}).validationMessage.replace("[0-9]", "");
 	},
+
+
 
 
 
@@ -148,18 +167,28 @@ const __FORMDATA = {
     data.noValidate = data.noValidate === null ? false : data.noValidate;
     return data;
   },
-  /**. '{object dataset(node form, node submit)}: Retorna o conjunto de dados do formulário para submissão (ver '{__DataSet})**/
-	dataset: function(form, submit) {
+  /**. '{object field(node field, boolean force)}: Retorna os dados ('{name, type, value}) do campo de formulário ou nulo caso não possa ser submetido, exceto se '{force} for verdadeiro.**/
+  field: function(field, force) {
+    const types = /^(text|password|email|url|tel|search|number|range|date|datetime(\-local)?|month|week|time|checkbox|radio|file|color|hidden|textarea|select)$/;
+    const data = {
+      name:  "name" in field ? String(field.name).trim() : null,
+	    type:  this.type(field),
+	    value: this.value(field),
+    };
+    const send = !(data.name === null || data.type === null || !types.test(data.type) || data.value === null || field.disabled);
+    return send || force === true ? data : null;
+  },
+	/**. '{object dataset(node form, node submit, function check)}: Checa o valor dos campos e retorna o dados do formulário para submissão (ver '{__DataSet})**/
+	dataset: function(form, submit, check) {
 	  const data = new __DataSet();
-	  const send = /^(text|password|email|url|tel|search|number|range|date|datetime(\-local)?|month|week|time|checkbox|radio|file|color|hidden|textarea|select)$/;
 	  for (let i = 0; i < form.length; i++) {
-	    let name  = form[i].name.trim();
-	    let type  = this.type(form[i]);
-	    let value = this.value(form[i]);
-	    let invk  = (/^(image|submit)/).test(type) && form[i] === submit;
-	    if (name === "" || value === null || form[i].disabled)    continue;
-	    if (!invk && !send.test(type)) continue;
-	    data.append(name, value);
+	    let force = form[i] === submit && (/^(image|submit)/).test(this.type(form[i]));
+	    let field = this.field(form[i], force);
+	    /*-- descartando elementos que não serão submetidos --*/
+	    if (field === null || (force && field.name === "")) continue;
+	    /*-- checando se há erro --*/
+	    this.checkError(form[i], check);
+	    data.append(field.name, field.value)
 	  }
 	  return data;
 	},
@@ -203,86 +232,63 @@ const __FORMDATA = {
 	|Argumento|Descrição|
 	|'{input}|Elemento a receber a ferramenta|
 	|'{devices}|Objeto contendo os tipos de dispositivos e os atributos CSS vinculados|**/
-	attach: function(input, request) {
+	attach: function(input, config) {
 		if (!(input instanceof HTMLFormElement)) return;
-		const data = {request: __Type(request).object ? request : {}};
+		//FIXME apagar isso
+		config.check = function(x) {return x.checkValidity() ? "" : "Cara, preencha o negócio certo aí!";};
+		const data = {config: __Type(config).object ? config : {}};
 		__HEAP.attach(input, data, this);
 		/*-- construindo o elemento --*/
 		input.addEventListener("submit", this);
-		input.addEventListener("input", this);
+		input.addEventListener("change", this);
 		return;
 	},
 	/**. '{void detach(node input)}: Remove o mecanismo do elemento de entrada de texto.**/
 	detach: function(input) {
-		if (__HEAP.data(input, this) === null) return;
 		const data = __HEAP.data(input, this);
+		if (data === null) return;
 		input.removeEventListener("submit", this);
-		input.removeEventListener("input", this);
+		input.removeEventListener("change", this);
 		return;
 	},
 
 
 	/*
-	submit: função a ser chamada após sucesso na submissão
 	call:   função a ser chamada após a submit => efetua a requisição
 	check:  função a ser chamada a cada interação com o formulário
 	  retorna uma string
 	    se vazia  => sem erro
 	    não vazia => marca o erro
 
-
-
+  /**. '{void submit(object ev)}: Disparador ao alterar um campo de formulário.**/
+  change: function(ev) {
+    const data  = __HEAP.data(ev.currentTarget, this);
+    if (data !== null) this.checkError(ev.target, data.config.check);
+	  return;
+  },
 
 
   /**. '{void submit(object ev)}: Disparador ao submeter um formulário.**/
 	submit: function(ev) {
 	  ev.preventDefault();
-	  /*-- checar validade dos campos --*/
-
+	  const data = __HEAP.data(ev.currentTarget, this);
+	  if (data === null) return;
+	  /*-- obter dados do formulário --*/
+	  const actv = ev.submitter || document.activeElement || null;
+	  const attr = this.attributes(ev.currentTarget, actv);
+	  const form = this.dataset(ev.currentTarget, actv, data.config.check);
 	  /*-- checar validade do formulário --*/
 	  if (!ev.currentTarget.checkValidity()) {
 	    ev.currentTarget.reportValidity();
 	    return;
 	  }
-	  /*-- capturar dados dos campos --*/
-
-
-
-
-
-
-
-
-	  const attr = this.attributes(ev.target, ev.submitter || document.activeElement || null);
-	  const data = this.dataset(ev.target, ev.submitter || document.activeElement || null)
-	  console.log({attr: attr, data: data, POST: data.toFormData, GET: data.toURLSearchParams.toString()});
-
-	  return;
-	},
-	/**. '{void input(object ev)}: Disparador para avaliar erro em campos de formulários.**/
-	input: function(ev) {
-	  console.log(ev, ev.currentTarget);
-
-
+		/*-- efetuar requisição --*/
+		__REQUEST.send(data.config);
+		console.log(form);
+		return;
 	},
 	/**. '{void handleEvent(object ev)}: Disparador principal do objeto.**/
 	handleEvent: function(ev) {
 	  return ev.type in this ? this[ev.type](ev) : undefined;
 	},
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 };
