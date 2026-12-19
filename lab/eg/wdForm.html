@@ -1,29 +1,45 @@
 <div>
-	<h4>wdForm</h4>
+  	<h4>wdForm</h4>
 
-	<form action="eg/target.php" data-wd-form="@call{labRequisicao}" style="display: flex; flex-direction: column;">
+	<details>
+	  <summary>Teste</summary>
+    <form action="eg/target.php" >
+	    <select name="teste" multiple="" aria-label="select">
+	      <option value="1">1</option>
+	      <option value="2">2</option>
+	      <option value="3">3</option>
+	    </select>
+	    <input type="email" multiple="true" name="email" />
+	    <input type="file" multiple="true" name="file" />
+	    <button type="submit">GET</button>
+	    <button type="submit" formmethod="post" formenctype="multipart/form-data" >POST</button>
+    </form>
+	</details>
 
-		<label for="EMAIL">email</label>
-		<input type="email" multiple="true" id="EMAIL" name="EMAIL" value="wd@wd, loko@loko" />
 
-		<label for="ARQUIVO">file</label>
-		<input type="file" id="ARQUIVO" name="ARQUIVO" />
+	<form action="eg/target.php" data-wd-form="@call{labRequisicao}$check{labValidaFormulario}" style="display: flex; flex-direction: column;">
+
+		<label for="nome">Nome</label>
+		<input type="text" id="nome" name="nome" />
+
+	  <label for="idade">Idade</label>
+		<input type="number" id="idade" name="idade" />
+
+	  <label for="email">e-mail</label>
+		<input type="email" multiple="true" id="email" name="email" />
 
 	  <label for="DESABILITADO">Desabilitado</label>
 		<input type="text" id="DESABILITADO" name="DESABILITADO" value="DESABILITADO" disabled="" />
 
 	  <label>
-		  <input type="checkbox" id="CHECAGEM" name="CHECAGEM" value="CHECAGEM" />
-	    <span>Checagem</span>
+		  <input type="checkbox" id="aceite" name="aceite" value="ciente" />
+	    <span>Aceite</span>
 	  </label>
-
-		<label for="DATATEMPO">datetime</label>
-		<input type="datetime" name="DATATEMPO" id="DATATEMPO" />
 
 		<div style="display: flex;">
 			<button type="submit" formmethod="POST" name="submit" value="POST">POST</button>
 			<button type="submit" formmethod="GET" name="submit" value="GET">GET</button>
-			<button type="submit" formnovalidate="true" name="submit" value="ANY">ANY</button>
+			<button type="submit" formnovalidate="true">OK</button>
 		</div>
 
 	</form>

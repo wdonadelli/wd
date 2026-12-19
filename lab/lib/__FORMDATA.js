@@ -52,26 +52,42 @@ const __FORMDATA = {
 			node.setAttribute("value", value);
 		return this.value(node);
 	},
-	/**. '{array label(node node)}: Retorna uma lista de rótulo atrelados ao elemento.**/
+	/**. '{string label(node node)}: Retorna o rótulo atrelados ao elemento.**/
 	label: function(node) {
-	  const labels = [];
 	  if (node.labels) {
-	    for (let i = 0; i < node.labels.length; i++)
-	      labels.push(node.labels[i].textContent.trim());
-	  }
-	  if (node.hasAttribute("aria-labelledby") && node.getAttribute("aria-labelledby").trim() !== "") {
-      const id = node.getAttribute("aria-labelledby").trim().split(/\s+/);
-      for (let i = 0; i < id.length; i++)
-	      labels.push(document.getElementById(v).textContent.trim());
+	    for (let i = 0; i < node.labels.length; i++) {
+	      let label = node.labels[i].textContent.trim();
+	      if (label !== "") return label;
+		  }
+		}
+	  if (node.hasAttribute("aria-labelledby")) {
+      const list = node.getAttribute("aria-labelledby").trim().split(/\s+/);
+      for (let i = 0; i < list.length; i++) {
+      		let label = document.getElementById(list[i]).textContent.trim();
+	      if (label !== "") return label;
+	    }
 	  }
 	  if (node.hasAttribute("aria-label") && node.getAttribute("aria-label").trim() !== "") {
-	    labels.push(node.getAttribute("aria-label").trim());
+	    return node.getAttribute("aria-label").trim();
 	  }
-	  if ((/^(submit|reset)$/).test(this.type(node))) {
-	    labels.push((this.tag(node) === "input" ? node.value : node.textContent).trim());
+	  if ((/^(submit|reset|button)$/).test(this.type(node))) {
+	    return (this.tag(node) === "input" ? node.value : node.textContent).trim();
 	  }
-	  return labels;
+	  return "";
 	},
+	/**. '{object field(node field, boolean force)}: Retorna os dados ('{name, type, value, label}) do campo de formulário ou nulo caso não possa ser submetido, exceto se '{force} for verdadeiro.**/
+  field: function(field, force) {
+    const types = /^(text|password|email|url|tel|search|number|range|date|datetime(\-local)?|month|week|time|checkbox|radio|file|color|hidden|textarea|select)$/;
+    const data = {
+      name:  "name" in field ? String(field.name).trim() : null,
+	    type:  this.type(field),
+	    value: this.value(field),
+	    label: this.label(field),
+    };
+    const send = !(data.name === null || data.type === null || !types.test(data.type) || data.value === null || field.disabled);
+    return send || force === true ? data : null;
+  },
+
   /**. '{boolean hasError(node field)}: Informa se o campo de formulário possui erro.**/
   hasError: function(field) {
     return "checkValidity" in field ? !field.checkValidity() : false;
@@ -167,17 +183,7 @@ const __FORMDATA = {
     data.noValidate = data.noValidate === null ? false : data.noValidate;
     return data;
   },
-  /**. '{object field(node field, boolean force)}: Retorna os dados ('{name, type, value}) do campo de formulário ou nulo caso não possa ser submetido, exceto se '{force} for verdadeiro.**/
-  field: function(field, force) {
-    const types = /^(text|password|email|url|tel|search|number|range|date|datetime(\-local)?|month|week|time|checkbox|radio|file|color|hidden|textarea|select)$/;
-    const data = {
-      name:  "name" in field ? String(field.name).trim() : null,
-	    type:  this.type(field),
-	    value: this.value(field),
-    };
-    const send = !(data.name === null || data.type === null || !types.test(data.type) || data.value === null || field.disabled);
-    return send || force === true ? data : null;
-  },
+
 	/**. '{object dataset(node form, node submit, function check)}: Checa o valor dos campos e retorna o dados do formulário para submissão (ver '{__DataSet})**/
 	dataset: function(form, submit, check) {
 	  const data = new __DataSet();
@@ -234,8 +240,6 @@ const __FORMDATA = {
 	|'{devices}|Objeto contendo os tipos de dispositivos e os atributos CSS vinculados|**/
 	attach: function(input, config) {
 		if (!(input instanceof HTMLFormElement)) return;
-		//FIXME apagar isso
-		config.check = function(x) {return x.checkValidity() ? "" : "Cara, preencha o negócio certo aí!";};
 		const data = {config: __Type(config).object ? config : {}};
 		__HEAP.attach(input, data, this);
 		/*-- construindo o elemento --*/
@@ -283,8 +287,10 @@ const __FORMDATA = {
 	    return;
 	  }
 		/*-- efetuar requisição --*/
-		__REQUEST.send(data.config);
-		console.log(form);
+		const request = Object.assign({}, data.config);
+		request.url    = !request.url    ? attr.action : request.url;
+		request.method = !request.method ? attr.method : request.url;
+		__REQUEST.send(request);
 		return;
 	},
 	/**. '{void handleEvent(object ev)}: Disparador principal do objeto.**/

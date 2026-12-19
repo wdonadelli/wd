@@ -6,6 +6,44 @@ function labRequisicao(x) {
 	}
 }
 
+
+function labValidaFormulario(campo, dados) {
+	if (dados.name === "nome") {
+		const nome = dados.value.replace(/\s+/g, " ").trim();
+		campo.value = nome;
+		return nome.split(" ").length < 2 ? "Informe o nome completo!" : "";
+	}
+	if (dados.name === "idade") {
+		const idade = dados.value === "" ? 0 : Math.trunc(dados.value);
+		campo.value = idade < 40 ? "" : idade;
+		return idade === "" ? "Informe a idade!" : (idade < 40 ? "Cadastro destinado ao público 40+!" : "");
+	}
+	if (dados.name === "email") {
+		return dados.value === "" ? "Informe um e-mail!" : (dados.value.length > 2 ? "Informe até dois e-mails!" : "");
+	}
+	if (dados.name === "aceite") {
+		return campo.checked ? "" : "Marque o campo de aceite!";
+	}
+	return;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 /*-- Montar WD --*/
 function montar_wd(lista, tipo) {
 	const code = [];

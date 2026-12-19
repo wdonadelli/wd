@@ -260,7 +260,9 @@ const WDDATASET = {
 	*/
 
 	wdForm: function(ev) {
-		const data = this.attr(ev.target.dataset.wdForm, {call: "function", timeout: "number", async: "boolean", withCredentials: "boolean"});
+		const data = this.attr(ev.target.dataset.wdForm, {
+			call: "function", timeout: "number", async: "boolean", withCredentials: "boolean", check: "function"
+		});
 		delete ev.target.dataset.wdForm;
 		if (data) __FORMDATA.attach(ev.target, data);
 		return;
