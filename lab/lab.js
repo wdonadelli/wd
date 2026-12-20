@@ -7,22 +7,20 @@ function labRequisicao(x) {
 }
 
 
-function labValidaFormulario(campo, dados) {
+function labValidaFormulario(dados) {
 	if (dados.name === "nome") {
-		const nome = dados.value.replace(/\s+/g, " ").trim();
-		campo.value = nome;
+		const nome = dados.value.replace(/\s+/g, " ").trim(); console.log(nome, nome.split(" ").length)
 		return nome.split(" ").length < 2 ? "Informe o nome completo!" : "";
 	}
 	if (dados.name === "idade") {
-		const idade = dados.value === "" ? 0 : Math.trunc(dados.value);
-		campo.value = idade < 40 ? "" : idade;
-		return idade === "" ? "Informe a idade!" : (idade < 40 ? "Cadastro destinado ao público 40+!" : "");
+		const idade = dados.value === "" ? -1 : Math.trunc(dados.value);
+		return idade === -1 ? "Informe a idade!" : (idade < 40 ? "Cadastro destinado ao público 40+!" : "");
 	}
 	if (dados.name === "email") {
-		return dados.value === "" ? "Informe um e-mail!" : (dados.value.length > 2 ? "Informe até dois e-mails!" : "");
+		return dados.value === "" ? "Informe um e-mail!" : "";
 	}
 	if (dados.name === "aceite") {
-		return campo.checked ? "" : "Marque o campo de aceite!";
+		return dados.value ? "" : "Marque o campo de aceite!";
 	}
 	return;
 }

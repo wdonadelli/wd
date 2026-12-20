@@ -70,7 +70,7 @@ const __MASK = {
 		};
 		__HEAP.attach(node, data, this);
 		/*-- construindo o elemento --*/
-		if (__FORMDATA.type(node) !== null) {
+		if (__FORMDATA.type(node) !== "") {
 			node.setAttribute("placeholder", data.model);
 		}
 		else {
@@ -93,7 +93,7 @@ const __MASK = {
 	focusout: function(ev) {
 		const data = __HEAP.data(ev.currentTarget, this);
 		if (data === null) return;
-		const form = __FORMDATA.type(ev.currentTarget) !== null;
+		const form = __FORMDATA.type(ev.currentTarget) !== "";
 		const attr = form ? "value" : "textContent";
 		const text = ev.currentTarget[attr];
 		const mask = this.mask(text, data.model);

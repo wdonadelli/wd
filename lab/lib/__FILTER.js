@@ -183,7 +183,7 @@ const __FILTER = {
 	input: function(ev) {
 		const data = __HEAP.data(ev.currentTarget, this);
 		if (data === null) return;
-		const form = __FORMDATA.type(ev.currentTarget) !== null;
+		const form = __FORMDATA.type(ev.currentTarget) !== "";
 		const text = ev.currentTarget[form ? "value" : "textContent"];
 		const find = text.match(/^\/(.+)\/([gim]+)?$/);
 		const look = find === null ? text : new RegExp(find[1], find[2] ? find[2] : "");
@@ -193,8 +193,7 @@ const __FILTER = {
 	},
 	/**. '{void handleEvent(object ev)}: Disparador principal do objeto.**/
 	handleEvent: function(ev) {
-		if (ev.type in this) this[ev.type](ev);
-		return
+		return ev.type in this ? this[ev.type](ev) : undefined;
 	},
 };
 //FIXME mudo a cor?

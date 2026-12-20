@@ -1,49 +1,44 @@
 <div>
-  	<h4>wdForm</h4>
+	<h4>wdForm</h4>
+
+	<style>
+	.formulario {display: flex; flex-direction: column;}
+	.formulario *:invalid {outline: 2px solid red;}
+	</style>
 
 	<details>
-	  <summary>Teste</summary>
-    <form action="eg/target.php" >
-	    <select name="teste" multiple="" aria-label="select">
-	      <option value="1">1</option>
-	      <option value="2">2</option>
-	      <option value="3">3</option>
-	    </select>
-	    <input type="email" multiple="true" name="email" />
-	    <input type="file" multiple="true" name="file" />
-	    <button type="submit">GET</button>
-	    <button type="submit" formmethod="post" formenctype="multipart/form-data" >POST</button>
-    </form>
+		<summary>Teste</summary>
+		<form action="eg/target.php" class="formulario">
+			<select name="teste" multiple="" aria-label="select">
+				<option value="1">1</option>
+				<option value="2">2</option>
+				<option value="3">3</option>
+			</select>
+			<input type="email" multiple="true" name="email" />
+			<input type="file" multiple="true" name="file" />
+			<button type="submit">GET</button>
+			<button type="submit" formmethod="post" formenctype="multipart/form-data" >POST</button>
+		</form>
 	</details>
 
-
-	<form action="eg/target.php" data-wd-form="@call{labRequisicao}$check{labValidaFormulario}" style="display: flex; flex-direction: column;">
-
+	<form action="eg/target.php" data-wd-form="@call{labRequisicao}check{labValidaFormulario}" class="formulario">
 		<label for="nome">Nome</label>
 		<input type="text" id="nome" name="nome" />
-
-	  <label for="idade">Idade</label>
+		<label for="idade">Idade</label>
 		<input type="number" id="idade" name="idade" />
-
-	  <label for="email">e-mail</label>
+		<label for="email">e-mail</label>
 		<input type="email" multiple="true" id="email" name="email" />
-
-	  <label for="DESABILITADO">Desabilitado</label>
+		<label for="DESABILITADO">Desabilitado</label>
 		<input type="text" id="DESABILITADO" name="DESABILITADO" value="DESABILITADO" disabled="" />
-
-	  <label>
-		  <input type="checkbox" id="aceite" name="aceite" value="ciente" />
-	    <span>Aceite</span>
-	  </label>
-
+		<label>
+			<input type="checkbox" id="aceite" name="aceite" value="ciente" />
+			<span>Aceite</span>
+		</label>
 		<div style="display: flex;">
 			<button type="submit" formmethod="POST" name="submit" value="POST">POST</button>
 			<button type="submit" formmethod="GET" name="submit" value="GET">GET</button>
 			<button type="submit" formnovalidate="true">OK</button>
 		</div>
-
 	</form>
 	<pre id="labRequisicao"></pre>
-
 </div>
-
