@@ -127,55 +127,6 @@ const __FORMDATA = {
 		this.customError(field, ok ? "" : String(err).trim());
 		return !ok;
 	},
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-	//TODO
-	/**. '{object toSubmit(any action, string method)}: O argumento '{action} é a URL (string ou objeto URL) e o argumento '{method} é o método da requisição. O método retorna um objeto com as seguintes propriedades para fins de requisição XMLHttpRequest, devendo inicialmente povoar o objeto com os valores de formulário e depois chamar o método:
-	|Nome|Descrição|
-	|url|URL a ser utilizada na requisição|
-	|ctype|O '{content-type} a ser informado no cabeçalho, dependendo do método|
-	|body|O corpo da requisição, a depender do método|**/
-	toSubmit: {
-		value: function(action, method) {
-			/*-- https://developer.mozilla.org/pt-BR/docs/Web/HTTP/Methods --*/
-			/*-- https://developer.mozilla.org/en-US/docs/Web/HTML/Element/form --*/
-			method        = String(method).toLowerCase().trim();
-			const hasBody = {get: 0, head: 0, post: 1, put: 1, delete: 1, connect: 1, options: 0, trace: 0, patch: 1};
-			const check   = new __Type(action);
-			const ctype   = {post: "multipart/form-data", get: "application/x-www-form-urlencoded", text: "text/plain"};
-			const data    = {
-				url:   check.instanceOf("URL") ? action.href : (check.nonempty ? action : ""),
-				ctype: hasBody[method] === 1 ? ctype.post : ctype.get,
-				body:  hasBody[method] === 1 ? this.toFormData : null
-			};
-			if (hasBody[method] !== 1) {
-				const dataset = new this.constructor(data.url);
-				dataset.import(this);
-				data.url = data.url.split("?")[0]+"?"+dataset.toSearch;
-			}
-			return data;
-		}
-	},
-
-
-
-
-
-
-
   /**. '{void attach(node input, object devices)}: Atribui o mecanismo de submissão e controle de formulário:
 	|Argumento|Descrição|
 	|'{input}|Elemento a receber a ferramenta|
@@ -211,19 +162,22 @@ const __FORMDATA = {
 	|'{method}|'{string}|O método de envio|
 	|'{noValidate}|'{boolean}|Se é para verificar validade dos campos|	**/
 	attributes: function(form, submit) {
-		const isOK = submit instanceof HTMLElement && submit.form === form && (/^(submit|image)$/).test(this.type(submit));
-		const data = {action: "formAction", enctype: "formEnctype", method: "formMethod", noValidate: "formNoValidate"};
-		for (let i in data)
-			data[i] = isOK && submit.hasAttribute(data[i].toLowerCase()) ? submit[data[i]] : (form.hasAttribute(i.toLowerCase()) ? form[i] : null);
-		data.noValidate = data.noValidate === null ? false : data.noValidate;
-		return data;
+		const attr = {action: "formAction", enctype: "formEnctype", method: "formMethod", noValidate: "formNoValidate"};
+		for (let i in attr) {
+			let send = submit && submit.hasAttribute(attr[i].toLowerCase()) ? submit[attr[i]] : null;
+			let main = form.hasAttribute(i.toLowerCase()) ? form[i] : null;
+			attr[i]  = send || main;
+		}
+		attr.noValidate = !attr.noValidate ? false : attr.noValidate;
+		attr.method     = !attr.method ? form.method : attr.method;
+		return attr;
 	},
 	/**. '{node submitter(object ev)}: Retorna o nó de submissão ou nulo.**/
 	submitter: function(ev) {
 		const re   = /^(submit|image)$/i;
 		const list = [ev.submitter, document.activeElement, ev.currentTarget.querySelector("[type=submit], [type=image]")];
 		for (let i = 0; i < list.length; i++) {
-			if (list[i] && re.test(list[i].type))
+			if (list[i] && re.test(list[i].type) && list[i].form === ev.currentTarget)
 				return list[i];
 		}
 		return null;
@@ -234,13 +188,17 @@ const __FORMDATA = {
 		this.customError(field, error);
 		return;
   },
-	/*
-	call:   função a ser chamada após a submit => efetua a requisição
-	check:  função a ser chamada a cada interação com o formulário
-	  retorna uma string
-	    se vazia  => sem erro
-	    não vazia => marca o erro
-
+	/**. '{void dataset(object config, object dataset)}: Recebe os dados da requisição e do formulário para estabelecer o corpo da requisição.**/
+  dataset: function(config, dataset) {
+			/*-- https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Methods --*/
+			/*-- https://developer.mozilla.org/en-US/docs/Web/HTML/Element/form --*/
+			const body   = {get: 0, query: 1, head: 0, post: 1, put: 1, delete: 0, connect: 0, options: 0, trace: 0, patch: 1};
+			const method = String(config.method).toLowerCase().trim();
+			const action = config.url.toString();
+			const driver = method in body ? body[method] : body.get;
+			config.url   = driver === 0 ? config.url.split("?")[0]+"?"+dataset.toSearch : config.url;
+			config.body  = driver === 1 ? dataset.toFormData : null;
+  },
 	/**. '{void submit(object ev)}: Disparador ao alterar um campo de formulário.**/
 	change: function(ev) {
 		const data = __HEAP.data(ev.currentTarget, this);
@@ -285,8 +243,8 @@ const __FORMDATA = {
 		const request = Object.assign({}, data.send);
 		request.url    = !request.url    ? attr.action : request.url;
 		request.method = !request.method ? attr.method : request.url;
-		//FIXME body tem que mudar a depender do método
-		request.body   = body.toFormData;
+		this.dataset(request, body);
+		console.log(request)
 		__REQUEST.send(request);
 		return;
 	},
