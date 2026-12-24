@@ -14,16 +14,16 @@ Object.defineProperties(__DataSet.prototype, {
 	keys:              {value: function*() {for (let v of this.entries()) yield v[0];}},
 	values:            {value: function*() {for (let v of this.entries()) yield v[1];}},
 	/**. '{self import(any input)}: Incorpora o conjunto de dados de '{input} para o objeto podendo ser:
-	- string no formato "name: value\r\n";
+	- string no a{formato}[href="https://developer.mozilla.org/en-US/docs/Web/API/XMLHttpRequest/getAllResponseHeaders" target="_blank"] "name: value\r\n";
 	- objeto;
 	- array;
-	- instância de Headers;
-	- instância de FormData;
-	- instância de URLSearchParams; ou
+	- instância de a{Headers}[href="https://developer.mozilla.org/en-US/docs/Web/API/Headers/Headers" target="_blank"];
+	- instância de a{FormData}[href="https://developer.mozilla.org/en-US/docs/Web/API/FormData/FormData" target="_blank"];
+	- instância de a{URLSearchParams}[href="https://developer.mozilla.org/en-US/docs/Web/API/URLSearchParams/URLSearchParams" target="_blank"]; ou
+	- instância de a{Map}[href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map/Map" target="_blank"]; ou
 	- instância do próprio '{__DataSet}.**/
 	import: {
 		value: function(input) {
-			const check  = __Type(input);
 			const self   = this;
 			const header = /^([a-zA-Z\-]+\:\s+.*?(\r\n))+$/;
 			const search = /^([^?]+\?|\?)?([^=]+\=(\&?|[^&]+\&?))+(\#.*)?$/;
@@ -44,26 +44,26 @@ Object.defineProperties(__DataSet.prototype, {
 				return;
 			}
 			/*-- instância de URL --*/
-			if (check.instanceOf("URL")) {
+			if (window.URL && input instanceof URL) {
 				return this.import(input.search);
 			}
 			/*-- instância de Headers --*/
-			if (check.instanceOf("Headers")) {
+			if (window.Headers && input instanceof Headers) {
 				input.forEach(function (value,name,data) {self.append(name, value);});
 				return;
 			}
 			/*-- instância de URLSearchParams --*/
-			if (check.instanceOf("URLSearchParams")) {
+			if (window.URLSearchParams && input instanceof URLSearchParams) {
 				input.forEach(function (value,name,data) {self.append(name, value);});
 				return;
 			}
 			/*-- instância de FormData --*/
-			if (check.instanceOf("FormData")) {
+			if (window.FormData && input instanceof FormData) {
 				for (const data of input.entries()) {this.append(data[0], data[1]);}
 				return;
 			}
 			/*-- instância de Map --*/
-			if (check.instanceOf("Map")) {
+			if (window.Map && input instanceof Map) {
 				input.forEach(function (value,name,data) {self.append(name, value);});
 				return;
 			}
@@ -73,48 +73,48 @@ Object.defineProperties(__DataSet.prototype, {
 				return;
 			}
 			/*-- JS Array --*/
-			if (check.array) {
+			if (Array.isArray(input)) {
 				input.forEach(function (value,name,data) {self.append(name, value);});
 				return;
 			}
 			/*-- JS Objeto (ficar por último) --*/
-			if (check.object) {
+			if (__Type(input).object) {
 				for (let name in input) this.append(name, input[name]);
 				return;
 			}
 			return;
 		}
 	},
-	/**. '{self append(string name, any value)}: Acrescenta um valor ('{value}) vinculado a um identificador ('{name}).**/
+	/**. '{self append(any name, any value)}: Acrescenta um valor ('{value}) vinculado a um identificador ('{name}).**/
 	append: {
 		value: function(name, value) {
-			name = String(name).replace(/\[\]$/, "").trim();
-			if (name.length > 0) this._data.push({name: name, value: value});
+			this._data.push({name: name, value: value});
 			return this;
 		}
 	},
-	/**. '{self delete(string name)}: Remove todos os valores associados ao indentificador '{name}.**/
+	/**. '{self delete(any name)}: Remove todos os valores associados ao indentificador '{name}.**/
 	delete: {
 		value: function(name) {
-			name = String(name).replace(/\[\]$/, "").trim();
 			Object.defineProperty(this, "_data", {writable: true});
 			this._data = this._data.filter(function(v,i,a) {return v.name !== name;});
 			Object.defineProperty(this, "_data", {writable: false});
 			return this;
 		}
 	},
-	/**. '{array getAll(string name)}: Retorna uma lista de valores identificados por '{name}.**/
+	/**. '{array getAll(any name)}: Retorna uma lista de valores identificados por '{name}.**/
 	getAll: {
 		value: function(name) {
-			name = String(name).replace(/\[\]$/, "").trim();
-			return this._data.filter(function(v,i,a) {return v.name === name;}).map(function(v,i,a) {return v.value;});
+			return this._data.reduce(function(data,v,i,a) {
+				if (v.name === name) data.push(v.value);
+				return data;
+			}, []);
 		}
 	},
-	/**. '{any get(string name)}: Retorna o valor do primeiro identificador '{name} localizado ou indefinido.**/
+	/**. '{any get(any name)}: Retorna o valor do primeiro identificador '{name} localizado ou indefinido.**/
 	get: {value: function(name) {return this.getAll(name)[0];}},
-	/**. '{self set(string name, any value)}: Redefine todos os identificadores '{name} com o valor '{value}.**/
+	/**. '{self set(any name, any value)}: Redefine todos os identificadores '{name} com o valor '{value}.**/
 	set: {value: function(name, value) {return this.delete(name).append(name, value);}},
-	/**. '{boolean has(string name)}: Retorna verdadeiro se o identificador '{name} existir.**/
+	/**. '{boolean has(any name)}: Retorna verdadeiro se o identificador '{name} existir.**/
 	has: {value: function(name) {return this.getAll(name).length > 0;}},
 	/**. '{integer size}: Retorna um objeto representativo e não utilizável dos dados.**/
 	size: {get: function() {return this._data.length;}},
@@ -132,10 +132,10 @@ Object.defineProperties(__DataSet.prototype, {
 			return this._data.reduce(function(data,v,i,a) {
 				data[v.name] = v.value;
 				return data;
-			}, {});
+			}, Object.create(null));
 		}
 	},
-	/**. '{object toMap}: Converte o conjunto de dados em um Mapa com **sobreposição de identificadores**.**/
+	/**. '{object toMap}: Converte o conjunto de dados em um Mapa com b{sobreposição de identificadores}.**/
 	toMap: {
 		get: function() {
 			return this._data.reduce(function(data,v,i,a) {
@@ -148,53 +148,19 @@ Object.defineProperties(__DataSet.prototype, {
 	toListObject: {
 		get: function() {
 			return this._data.reduce(function(data,v,i,a) {
-				if (!(v.name in data)) data[v.name] = [];
-				const check = new __Type(v.value);
-				if (check.instanceOf("FileList") || check.array) {
-					if (v.value.length > 0)
-						data[v.name] = data[v.name].concat(check.array ? v.value : Array.from(v.value));
-					else
-						data[v.name].push("");
-				}
-				else if (check.object) {
-					let i = null, name;
-					for (i in v.value) {
-						name = `${v.name}.${i}`;
-						if (!(name in data)) data[name] = [];
-						data[name].push(v.value[i]);
-					}
-					if (i === null) data[v.name].push("");
-					if (data[v.name].length === 0) delete data[v.name];
-				}
-				else {
-					data[v.name].push(v.value);
-				}
+				data[v.name] = !Array.isArray(data[v.name]) ? [v.value] : data[v.name].concat([v.value]);
 				return data;
-			}, {});
+			}, Object.create(null));
 		}
 	},
 	/**. '{object toObjectHeaders}: Converte o conjunto de dados em um objeto organizado em strings com valores separador por ", ".**/
 	toObjectHeaders: {
 		get: function() {
-			const list = this.toListObject;
-			const data = {};
-			for (let i in list) {
-				let name = i.toLowerCase();
-				data[name] = (name in data ? [data[name], list[i].join(", ")] : list[i]).join(", ")
-			}
-			return data;
-		}
-	},
-	/**. '{object toHeaders}: Converte o conjunto de dados em um objeto Headers. Se a ferramenta não estiver definida, retornará o resultado da propriedade '{toObjectHeaders}.**/
-	toHeaders: {
-		get: function() {
-			if (!("Headers" in window)) return this.toObjectHeaders;
-			const data = new Headers();
-			const list = this.toListObject;
-			for (let name in list)
-				for (let value of list[name])
-					data.append(name, value);
-			return data;
+			return this._data.reduce(function(data,v,i,a) {
+				const name = String(v.name).toLowerCase();
+				data[name] = !Array.isArray(data[name]) ? [v.value] : data[name].concat([v.value]);
+				return data;
+			}, Object.create(null));
 		}
 	},
 	/**. '{string toStringHeaders}: Converte o conjunto de dados em uma string com dados separados por "\r\n" e nome e valor separados por ": ".**/
@@ -202,74 +168,80 @@ Object.defineProperties(__DataSet.prototype, {
 		get: function() {
 			const data = [];
 			const list = this.toObjectHeaders;
-			for (let i in list) data.push(`${i}: ${list[i]}\r\n`);
+			for (let i in list) data.push(`${i}: ${list[i].join(", ")}\r\n`);
 			return data.join("");
 		}
 	},
-	/**. '{object toFormData}: Converte o conjunto de dados em um objeto FormData. Se a ferramenta não estiver definida, retornará o resultado da propriedade '{toSearch}.**/
-	toFormData: {
+	/**. '{object toHeaders}: Converte o conjunto de dados em um objeto '{Headers} ou conforme método '{toObjectHeaders}.**/
+	toHeaders: {
 		get: function() {
-			if (!("FormData" in window)) return this.toSearch;
-			const data = new FormData();
-			const list = this.toListObject;
-			for (let name in list)
-				for (let value of list[name])
-					data.append(name+(list[name].length > 1 ? "[]" : ""), value);
-			return data;
-		}
-	},
-	/**. '{object toURLSearchParams}: Converte o conjunto de dados em um objeto URLSearchParams. Se a ferramenta não estiver definida, retornará o resultado da propriedade '{toSearch}.**/
-	toURLSearchParams: {
-		get: function() {
-			if (!("URLSearchParams" in window)) return this.toSearch;
-			const data = new URLSearchParams();
-			const list = this.toListObject;
-			for (let name in list) {
-				for (let value of list[name]) {
-					let file = __Type(value).instanceOf("File");
-					let prop = name+(list[name].length > 1 ? "[]" : "")
-					let val  = file ? value.name : value
-					data.append(prop, val);
-				}
-			}
-			return data;
+			return window.Headers ? this._data.reduce(function(data,v,i,a) {
+				data.append(v.name, v.value);
+				return data;
+			}, new Headers()) : this.toObjectHeaders;
 		}
 	},
 	/**. '{string toSearch}: Converte o conjunto de dados em uma string com itens separados por &{amp}.**/
 	toSearch: {
 		get: function() {
-			const data = [];
-			const list = this.toListObject;
-			for (let name in list) {
-				for (let value of list[name]) {
-					let file = __Type(value).instanceOf("File");
-					let prop = encodeURIComponent(name)+(list[name].length > 1 ? "[]" : "");
-					let val  = encodeURIComponent(file ? value.name : value);
-					data.push(prop+"="+val);
-				}
-			}
-			return data.join("&");
+			return this._data.reduce(function(data,v,i,a) {
+				const name  = encodeURIComponent(v.name)
+				const value = encodeURIComponent(v.value instanceof File || v.value instanceof Blob ? v.value.name : v.value);
+				data.push(`${name}=${value}`);
+				return data;
+			}, []).join("&");
 		}
 	},
-	/**. '{object valueOf()}: Retorna uma representação dos dados em forma de objeto.**/
+	/**. '{object toURLSearchParams}: Converte o conjunto de dados em um objeto '{URLSearchParams} ou conforme método '{toSearch}.**/
+	toURLSearchParams: {
+		get: function() {
+			return window.URLSearchParams ? this._data.reduce(function(data,v,i,a) {
+				data.append(v.name, v.value);
+				return data;
+			}, new URLSearchParams()) : this.toSearch;
+		}
+	},
+	/**. '{object toFormData}: Converte o conjunto de dados em um objeto '{FormData} ou conforme método '{toURLSearchParams}.**/
+	toFormData: {
+		get: function() {
+			return window.FormData ? this._data.reduce(function(data,v,i,a) {
+				data.append(v.name, v.value);
+				return data;
+			}, new FormData()) : this.toURLSearchParams;
+		}
+	},
+	/**. '{object toForm}: Retorna uma instância de '{__DataSet} readaptada para enviar dados via submissão de formulário.**/
+	toForm: {
+		get: function() {
+			/*-- obter listagem --*/
+			const list = this._data.reduce(function(data,v,i,a) {
+				const name  = v.name.replace(/\[\]$/, "");
+				const value = Array.isArray(v.value) ? v.value : [v.value];
+				data[name]  = (name in data ? data[name] : []).concat(value);
+				return data;
+			}, Object.create(null));
+			/*-- criar novo conjunto de dados --*/
+			const data = new this.constructor();
+			for (let name in list) {
+				for (let i = 0; i < list[name].length; i++)
+					data.append(name + (list[name].length > 1 ? "[]" : ""), list[name][i]);
+			}
+			return data;
+		}
+	},
+	/**. '{object valueOf()}: Retorna a quantidade de identificadores do conjunto de dados.**/
 	valueOf: {
 		value: function() {
-			const count = {};
-			return this._data.reduce(function(data,v,i,a) {
-				count[v.name] = v.name in count ? count[v.name] + 1 : 0;
-				data[v.name + ("\r").repeat(count[v.name])] = v.value;
-				return data;
-			},{});
+			const list = this.toListObject;
+			let n = 0;
+			for (let i in list) n++;
+			return n;
 		}
 	},
 	/**. '{string toString()}: Retorna uma representação dos dados em string.**/
 	toString: {
 		value: function() {
-			return this._data.map(function(v,i,a) {
-				const check = new __Type(v.value);
-				const value = check.array || check.object ? JSON.stringify(v.value) : String(v.value);
-				return `${v.name}: ${value}`;
-			}).join("\n");
+			return this._data.map(function(v,i,a) {	return `${v.name}: ${v.value};`;}).join("\n");
 		}
 	},
 });

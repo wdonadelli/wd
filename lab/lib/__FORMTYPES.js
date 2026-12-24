@@ -7,7 +7,6 @@
 	- Campos múltiplos podem ser definidos como lista e obtidos como lista quando houver mais de um valor atribuído;
 	- Campos de data e tempo são definidos conforme formatos definidos pela biblioteca;
 	- O campo '{datetime} aceita qualquer valor de data ou tempo na forma da biblioteca, independente do época;
-	- O campo '{file} retorna o objeto '{File}, se simples, e '{FileList}, se múltiplo;
 	- Os valores dos campos '{url} e '{email} devem estar no respectivo formato para serem definidos ou retornados;
 	- O campo '{color} pode ser definido por um número inteiro, uma lista com os valores RGB (0-255), nessa ordem, ou por um objeto contendo os valores das propriedades '{red}, '{green}, '{blue};
 	- Campos com conteúdo inválido retornarão uma string vazia; e
@@ -140,7 +139,7 @@ const __FORMTYPES = {
 		const mult = node.multiple === true;
 		const data = node.files;
 		const fail = data.length === 0 || (!mult && data.length > 1);
-		return fail ? "" : (data.length === 1 ? data[0] : data);
+		return fail ? "" : (data.length === 1 ? data[0] : Array.from(data));
 	},
 	email:    function(node, value) {
 		const read = value === undefined;

@@ -36,53 +36,6 @@ const wd = (function() {
 		`;
 
 
-
-
-
-/*----------------------------------------------------------------------------*/
-	/**''function void data_wdValue(node  e, object event)''
-	Função vinculada ao atributo HTML '{data-wd-value} cujos objetivos são:
-	- Aplicar e validar máscara;
-	- Validar dados;
-	- Renderizar dados; e
-	- Obter e definir valores da URL.
-	Possui múltiplos atributos e grupo único:
-	|Nome|Descrição|
-	|mask|Define o modelo da máscara a ser aplicada ao conteúdo.|
-	|fail|Texto do erro da máscara.|
-	|$$ ou $|Seletores CSS dos elementos de entrada vinculados ao valor de saída (i{output}).|
-	|valid|Nome da função, definida no escopo de i{windows} com i{var} ou i{function}, para validar o valor.|
-	|output|Nome da função, definida no escopo de i{windows} com i{var} ou i{function}, para definir o valor de saída.|
-	A função i{output} será chamada quando os elementos de entrada dispararem um evento i{input}. Ela também será chamada ao carregar conteúdo ou definir o atributo. A função receberá o elemento e deverá retornar o seu valor.
-	A aplicação da máscara será avalida nos carregamento de conteúdo, definição de atributo e quando o elemento perder o foco. Será chamada também no evento i{input} se i{output} for chamada. Se o conteúdo não casar com a máscara, o nó assumirá como mensagem de erro o valor de '{fail} ou o modelo da máscara.
-	A função i{valid} será chamada nos carregamento de conteúdo e definição de atributo. A função receberá o elemento e deverá retornar o valor da mensagem de erro ou uma string em branco se não houver. No evento i{input}, i{valid} só será executada se i{output} tiver sido chamada.**/
-	function data_wd_output(target, event, wdArray) {
-		const nodes = WD.$$("[data-wd-output]");
-		nodes.forEach(function(output,i) {
-			const parser  = new __Parser(output.dataset.wdOutput);
-			const wdarray = parser.wdArray.get();
-			if (wdarray !== null) {
-				const input = target;
-				const data  = wdarray[0];
-				const query = data.$$ || data.$ || null;
-				const call  = __Type(data.call).function ? data.call : null;
-				const list  = new __Type(query).value;
-				if (query === null || call === null || list.indexOf(target) < 0) return;
-				if ("$"  in data) delete data["$"];
-				if ("$$" in data) delete data["$$"];
-				delete data["call"];
-				call(input, output, data)
-			}
-		});
-		return;
-	};
-
-
-
-
-
-
-
 /*----------------------------------------------------------------------------*/
 	/**''function void data_wd_code(node target, object event, array wdArray)''
 	Função com o propósito de definir exibições de codificação por meio do atributo HTML i{data}.
@@ -169,50 +122,6 @@ const wd = (function() {
 		return;
 	};
 
-/*----------------------------------------------------------------------------*/
-/**''function void data_wd_float(node target, object event, array wdArray)''
-	Função com o propósito de exibir elementos no ponto de clicagem por meio do atributo HTML i{data}.*/
-
-	function data_wd_float(target, event, wdArray) {
-		const data  = wdArray[0];
-		const query = data.$ || data.$$ || null;
-		const check = new __Type(query);
-		const float = check.node ? check.value[0] : null;
-		if (float !== null) {
-			/*-- definindo propriedades e atributos --*/
-			document.body.appendChild(float);
-			float.tabIndex = -1;
-			float.setAttribute("aria-modal", "false");
-			float.onkeydown = function(ev) {
-				ev.preventDefault();
-				const re = /^(Escape|Tab)/i;
-				if (re.test(ev.key)) float.style.display = "none";
-			}
-			/*-- definindo estilos --*/
-			const place = target.getBoundingClientRect();
-			float.style.position  = "fixed";
-			float.style.display   = "block";
-			float.style.maxWidth  = "30vw";
-			float.style.maxHeight = "75vw";
-			if (event.clientY > (window.innerHeight/2))
-				float.style.top = (event.clientY - place.height)+"px";
-			else
-				float.style.top = (event.clientY)+"px";
-			if (event.clientX > (window.innerWidth/2))
-				float.style.left = (event.clientX - place.width)+"px";
-			else
-				float.style.left = (event.clientX)+"px";
-			/*-- Focando no primeiro elemento focável --*/
-			const child = float.querySelectorAll("*");
-			for (let i = 0; i < child.length; i++) {
-				if (child[i].tabIndex >= 0) {
-					child[i].focus();
-					break;
-				}
-			}
-		}
-		return;
-	};
 
 /*============================================================================*/
 /* -- DISPARADORES -- */
@@ -254,19 +163,6 @@ const wd = (function() {
 			target: window, preventDefault: false,
 			data: [
 				{name: "[data-wd-code]",   call: data_wd_code,    kill: true,  bind: {}},
-			]
-		},
-		submit: {
-			target: document, preventDefault: true,
-			data: [
-				{name: "wdSubmit", call: data_wd_submit, kill: false, bind: {headers: {}}}
-			]
-		},
-		//FIXME verificar o impacto de preventDefault nos disparadores de clique (testar todos)
-		click: {
-			target: document, preventDefault: false, extra: "leftClick",
-			data: [
-				{name: "wdSend",    call: data_wd_send,    kill: false, bind: {headers: {}}},
 			]
 		},
 	return WD;
