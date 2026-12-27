@@ -1,7 +1,33 @@
 /**
 #3 Código Fonte
-O objeto '{__CODE} renderiza um código para o formato HTML.
-**/
+	O objeto '{__CODE} renderiza uma condificação genérica para o formato HTML, atribuindo-a coloração:
+	- As regras são definidas por meio de um objeto, cuja propriedade define o seu nome;
+	- A propriedade '{main} é obrigatória e define as regras da camada externa do código (principal); e
+	- Cada regra é um objeto contendo os parâmetros que definem o início e o encerramenta da captura (escopo), sua coloração (destaque) e as regras internas.
+	. Início da Captura do Escopo:
+		. As propriedades '{init} e '{open} são expressões regulares que definem os componentes para iniciar o escopo;
+		. Na propriedade '{init}, os componentes definidos participam do destaque;
+		. Na propriedade '{open}, os componentes definidos não participam do destaque; e
+		. A propriedade '{init} é prevalente sobre '{open}, sendo obrigatória uma delas;
+	. Fim da Captura do Escopo:
+		. As propriedades '{last} e '{close} são expressões regulares que definem os componentes para encerrar o escopo;
+		. Na propriedade '{last}, os componentes definidos participam do destaque;
+		. Na propriedade '{close}, os componentes definidos não participam do destaque; e
+		. A propriedade '{last} é prevalente sobre '{close}, sendo obrigatória uma delas.
+		. Na propriedade '{last} há avanço na leitura do código, o que não ocorre com a propriedade '{close}; FIXME por quê?
+	. Coloração do Escopo (Destaque):
+		. A propriedade '{fg} é uma string que define a cor CSS da fonte a ser aplicada ao escopo.
+		. A propriedade '{bg} é uma string que define a cor CSS de fundo a ser aplicada ao escopo.
+	. Regras Internas do Escopo (subregras):
+		. A propriedade '{rules} define as regras internas de cada escopo;
+		. Trata-se de uma lista contendo o nome (strings) das regras definidas no objeto principal para serem aplicadas dentro do escopo;
+		. Esse é a única propriedade avaliada em '{main};
+		. A regra '{main} e a própria regra do escopo não podem ser definidas como regra interna;
+		. A mesma regra pode ser utilizada em diversos escopos e será avaliada na ordem definida na lista.
+	. Copiando Regras:
+		. A propriedade '{copy} é uma string que permite copiar as configurações de outra regra definida;
+		. Não é possível copiar a regra '{main} assim como se autocopiar; e
+		. As propriedades da regra definida será copiada e apenas as propriedades informadas serão sobrescritas.**/
 const __CODE = {
 	/**. '{string swap(string str)}: Retorna a string transformada em formato HTML (caracteres especiais).**/
 	swap: function(str) {
@@ -22,39 +48,57 @@ const __CODE = {
 			return new RegExp("^"+base.source.replace(/^\^/, ""), base.flags);
 		return new RegExp("^"+String(base).normalize().replace(/(\W)/g, `\\$1`));
 	},
-	/**. '{array rules(array list)}: Adequa as regras de capturas de escopo e renderização para uso da ferramenta.
-	. Cada item da lista é um objeto que obedece às seguintes regras:
-	- As regras são analisadas na ordem estabelecida no array, sendo o critério para definir prioridades;
-	- Cada escopo pode conter regras internas que seguem a mesma lógica;
-	- As regras são baseadas em escopos identificados por caracteres de abertura e encerramento;
-	- Os caracteres de abertura e encerramento podem ser expressões regulares ou strings;
-	- A propriedade '{init} define a captura de abertura, participando do destaque;
-	- A propriedade '{open} define a captura de abertura, não participando do destaque;
-	- A propriedade '{init} é prevalente sobre '{open}, sendo obrigatória uma delas;
-	- A propriedade '{last} define a captura de encerramento, participando do destaque;
-	- A propriedade '{close} define a captura de encerramento, não participando do destaque;
-	- A propriedade '{last} é prevalente sobre '{close}, sendo obrigatória uma delas;
-	- Na propriedade '{last} há avanço na leitura do código, o que não ocorre com a propriedade '{close};
-	- A propriedade '{look} é uma string que define o nome do estilo CSS a ser aplicado ao escopo;
-	- A propriedade '{rules} define as regras internas de cada escopo;
-	. O método retorna uma lista de objetos com as seguintes propriedades transformadas:
-	|Propriedade|Tipo|Descrição|
-	|init|regexp|Captura de início de escopo inclusivo|
-	|open|regexp|Captura de início de escopo não inclusivo|
-	|last|regexp|Captura de fim de escopo inclusivo|
-	|close|regexp|Captura de fim de escopo não inclusivo|
-	|rules|array|Lista de regras internas do escopo|
-	|look|string|Nome da classe (CSS) a ser aplicada à regra|
-	. A biblioteca dispõe dos seguintes estilos CSS:
-	- css-wd-code-base
-	- css-wd-code-comment
-	- css-wd-code-flag
-	- css-wd-code-name
-	- css-wd-code-value
-	- css-wd-code-string
-	- css-wd-code-rule
-	- css-wd-code-scope**/
-	rules: function(list) {
+
+
+	//TODO testando JS
+	JS: {
+		escape:  {init: "\\", last: /./, fg: "red", rules: ["escape"]},
+		escape2: {copy: "escape", fg: "violet", rules: ["main"]},
+		quotes:  {copy: "quotes", init: `"`,  last: `"`, fg: "green", rules: ["escape2"]},
+		quote:   {init: `'`,  last: `'`, fg: "green", rules: ["escape2"]},
+		strCode: {init: "${", last: "}", fg: "blue",   rules: ["quotes", "quote"]},
+		string:  {init: "`",  last: "`", fg: "green", rules: ["escape", "strCode"]},
+		main:    {rules: ["escape", "quotes", "quote"]}
+	},
+
+
+
+
+
+	/**. '{array rules(array list)}: Adequa as regras de escopo para uso da ferramenta.**/
+	rules: function(rules, name, driver) {
+		const rule = rules[name];
+		/*-- checagem de regras --*/
+		if (name in driver)       return;
+		if (!(name in rules))     throw new Error(`Regra não encontrada!`);
+		if (!__Type(rule).object) throw new Error(`Erro na definição da regra!`);
+		/*-- definindo regra no direcionador --*/
+		driver[name] = Object.create(null);
+		driver[name].name = name;
+		/*-- copiando regra de outro escopo (não pode copiar main e nem se autocopiar) --*/
+		if (name !== "main" && "copy" in rule && rule.copy in rules && rules.copy !== "main" && rules.copy !== name) {
+			this.rules(rules, rule.copy, driver);
+			Object.assign(driver[name], driver[rule.copy]);
+		}
+		/*-- regras internas do escopo (não pode ser main ou autocopiar) --*/
+		const RULES = Array.isArray(rule.rules) ? rule.rules : (Array.isArray(driver[name].rules) ? driver[name].rules : []);
+		driver[name].rules = RULES.map(function(v,i,a) {
+			if (v === "main" || name === v) return null;
+			this.rules(rules, v, driver);
+			return driver[v];
+		}, this).filter(function(v,i,a) {return v !==  null;});
+		if (name === "main") return;
+		/*-- cores do escopo --*/
+		driver[name].fg = rule.fg ? rule.fg : (driver[name].fg ? driver[name].fg : "inherit");
+		driver[name].bg = rule.bg ? rule.bg : (driver[name].bg ? driver[name].bg : "inherit");
+		/*-- abertura/encerramento do escopo --*/
+		const INIT = rule.init ? "init" : (rule.open  ? "open"  : (driver[name].init ? "init" : "open"));
+		const LAST = rule.last ? "last" : (rule.close ? "close" : (driver[name].last ? "last" : "close"));
+		driver[name][INIT] = rule.init || rule.open  ? this.atom(rule[INIT]) : (driver[name].init || driver[name].open  ? driver[name][INIT] : null);
+		driver[name][LAST] = rule.last || rule.close ? this.atom(rule[LAST]) : (driver[name].last || driver[name].close ? driver[name][LAST] : null);
+		if (!driver[name][INIT] || !driver[name][LAST]) throw new Error(`Falha na delimitação do escopo!`);
+		return;
+		//FIXME apagar isso
 		return !Array.isArray(list) ? [] : list.map(function(v,i,a) {
 			/*-- checando item --*/
 			if (v === null || typeof v !== "object") return null;
@@ -139,6 +183,152 @@ const __CODE = {
 		const html = data.html.join("").split("\n");
 		return line + html.join("\n" + line);
 	},
+
+	/**. '{object heap}: Guarda os registros da regras aplicadas aos códigos para edição.**/
+	heap: {},
+	/**. '{void render(node textarea)}: Obtem o valor do elemento i{textarea} e o transfere renderizado para elemento de fundo.**/
+	render: function(textarea) {
+		if (textarea.id in this.heap) {
+			const code = this.code(textarea.value, this.heap[textarea.id].rules);
+			const swap = textarea.parentElement.querySelector(".css-wd-code-root");
+			const root = __HTML("pre", {className: "css-wd-code-root", innerHTML: code, tabIndex: -1, translate: false});
+			if (swap === null)
+				textarea.parentElement.appendChild(root);
+			else
+				textarea.parentElement.replaceChild(root, swap);
+		}
+		return;
+	},
+
+
+	/**. '{void attach(node form, object devices)}: Atribui o mecanismo de controle, submissão e requisição a partir de um formulário HTML:
+	|Argumento|Descrição|
+	|'{form}|Formaulário HTML a receber a ferramenta|
+	|'{config}|Propriedades para a checagem e requisição|**/
+
+
+
+
+
+	//FIXME
+	/**. '{void attach(node textarea, any rules, boolean editable)}: Prepara o '{textarea} para renderização do código:
+	|Argumento|Tipo|Descrição|
+	|textarea|node|Campo de formulário para definir o texto do código|
+	|rules|array|Uma lista de objetos contendo as regras de captura (ver método '{rules})|
+	|rules|string|Carrega um modelo de capturas pré-definido (ver propriedade '{template})|
+	|editable|boolean|Se verdadeiro, será permitida a edição do código via teclado|
+	. Quando o argumento '{editable} for definido como verdadeiro e o foco estiver sobre o editor, a tecla kbd{Esc} permitirá alternar a habilitação da edição do texto possibilitando o uso da tecla kbd{Tab} para manipular o código ou navegar pela página.**/
+	attach: function(textarea, rules, editable) {
+		if (!(textarea instanceof HTMLTextAreaElement)) return;
+		const driver = {};
+		this.rules(rules, "main", driver);
+		const data = {
+		  attr:   __HEAP.getAttr(textarea,  "class", "readonly", "spellcheck", "translate", "disabled"),
+		  rules: rules,
+		  driver: driver,
+		  editable: editable === true,
+		  frame: __HTML("div", {className: "css-wd-code", translate: false}),
+		};
+		__HEAP.attach(textarea, data, this);
+		/*-- construir editor ainda não definido --*/
+		__HTML(textarea, {
+			className:  "css-wd-code-edit",
+			readOnly:   true,
+			id:         __ID.id(textarea),
+			spellcheck: false,
+			translate:  false,
+			disabled:   false,
+			addEventListener: {keydown: this, input: this}
+		});
+		textarea.parentElement.replaceChild(data.frame, textarea);
+		frame.appendChild(textarea);
+		//TODO
+
+
+
+
+
+		/*-- configurando a pilha --*/
+		this.heap[textarea.id] = {editable: editable === true};
+		/*-- definindo regras --*/
+		const model = this.template;
+		if (Array.isArray(rules))
+			this.heap[textarea.id].rules = this.rules(rules);
+		else if (String(rules).toUpperCase() in model)
+			this.heap[textarea.id].rules = this.rules(model[rules.toUpperCase()]);
+		else
+			this.heap[textarea.id].rules = this.rules(this.isHTML(textarea.value) ? model.HTML : model.JS);
+		/*-- renderização inicial --*/
+		this.render(textarea);
+		return;
+	},
+	/**. '{void detach(node textarea)}: Remove o mecanismo de destaque de codificação.**/
+	detach: function(textarea) {
+		const data = __HEAP.data(textarea, this);
+		if (data === null) return;
+		__HEAP.resetAttr(data.attr);
+		__HTML(textarea, {removeEventListener: {keydown: this, input: this}});
+		textarea.parentElement.replaceChild(textarea, data.frame);
+		data.frame.remove();
+		return;
+	},
+
+
+
+
+	/**. '{void insertKey(node textarea, string char)}: Adiciona o caractere '{char} na posição atual do seletor no '{textarea}.**/
+	insertKey: function(textarea, char) {
+		const start = textarea.selectionStart;
+    const end   = textarea.selectionEnd;
+		/*-- moderno --*/
+		if ("setRangeText" in textarea) {
+			textarea.setRangeText(char, start, end, "end");
+			textarea.selectionStart = textarea.selectionEnd = textarea.selectionStart;
+		}
+		/*-- antigo --*/
+		else {
+	    const before = textarea.value.substring(0, start);
+	    const after  = textarea.value.substring(end);
+	    textarea.value = before + char + after;
+  	  textarea.selectionStart = start + char.length;
+  	  textarea.selectionEnd   = start + char.length;
+		}
+	},
+	/**. '{void keydown(object ev)}: Manipulador para habilitar e desabilitar a edição do código e tecla kbd{tab}.**/
+	keydown: function(ev) {
+		/*-- habilitar/desabilitar edição --*/
+		if (ev.key === "Escape") {
+			ev.target.readOnly = !ev.target.readOnly;
+			if (ev.target.readOnly) ev.target.focus();
+		}
+		/*-- habilitar tab na edição --*/
+		else 	if (ev.key === "Tab" && !ev.target.readOnly) {
+			ev.preventDefault();
+			if (!ev.shiftKey) {
+				this.insertKey(ev.target, "\t");
+      	this.render(ev.target);
+      }
+		}
+		return;
+	},
+	/**. '{void input(object ev)}: Manipulador para editar o código.**/
+	input: function(ev) {
+		return this.render(ev.target);
+	},
+	/**. '{void handleEvent(object ev)}: Disparador de manipulação chamado durante os eventos '{input}.**/
+	handleEvent: function(ev) {
+		/*-- retornar se o textarea não estiver na pilha --*/
+		if (!(ev.target.id in this.heap))      return;
+		/*-- retornar ao manipular quando não permitido --*/
+		if (!this.heap[ev.target.id].editable) return;
+		/*-- chamar eventos --*/
+		if (ev.type in this) this[ev.type](ev);
+		return;
+	},
+
+
+
+
 	/**. '{object template}: Fornece modelos simplificados (HTML, XML, JS e CSS) de sistemas de capturas**/
 	get template() {
 		const data = {};
@@ -196,108 +386,11 @@ const __CODE = {
 
 		return type;
 	},
-	/**. '{object heap}: Guarda os registros da regras aplicadas aos códigos para edição.**/
-	heap: {},
-	/**. '{void render(node textarea)}: Obtem o valor do elemento i{textarea} e o transfere renderizado para elemento de fundo.**/
-	render: function(textarea) {
-		if (textarea.id in this.heap) {
-			const code = this.code(textarea.value, this.heap[textarea.id].rules);
-			const swap = textarea.parentElement.querySelector(".css-wd-code-root");
-			const root = __HTML("pre", {className: "css-wd-code-root", innerHTML: code, tabIndex: -1, translate: false});
-			if (swap === null)
-				textarea.parentElement.appendChild(root);
-			else
-				textarea.parentElement.replaceChild(root, swap);
-		}
-		return;
-	},
-	/**. '{void attach(node textarea, any rules, boolean editable)}: Prepara o '{textarea} para renderização do código:
-	|Argumento|Tipo|Descrição|
-	|textarea|node|Campo de formulário para definir o texto do código|
-	|rules|array|Uma lista de objetos contendo as regras de captura (ver método '{rules})|
-	|rules|string|Carrega um modelo de capturas pré-definido (ver propriedade '{template})|
-	|editable|boolean|Se verdadeiro, será permitida a edição do código via teclado|
-	. Quando o argumento '{editable} for definido como verdadeiro e o foco estiver sobre o editor, a tecla kbd{Esc} permitirá alternar a habilitação da edição do texto possibilitando o uso da tecla kbd{Tab} para manipular o código ou navegar pela página.**/
-	attach: function(textarea, rules, editable) {
-		if (textarea.tagName.toLowerCase() !== "textarea") return;
-		/*-- construir editor ainda não definido --*/
-		if (!(textarea.id in this.heap)) {
-			__HTML(textarea, {
-				className:  "css-wd-code-edit",
-				readOnly:   true,
-				id:         __ID.id(textarea),
-				spellcheck: false,
-				translate:  false,
-				disabled:   false,
-				addEventListener: {keydown: this, input: this}
-			});
-			const frame = __HTML("div", {className: "css-wd-code", translate: false});
-			textarea.parentElement.replaceChild(frame, textarea);
-			frame.appendChild(textarea);
-		}
-		/*-- configurando a pilha --*/
-		this.heap[textarea.id] = {editable: editable === true};
-		/*-- definindo regras --*/
-		const model = this.template;
-		if (Array.isArray(rules))
-			this.heap[textarea.id].rules = this.rules(rules);
-		else if (String(rules).toUpperCase() in model)
-			this.heap[textarea.id].rules = this.rules(model[rules.toUpperCase()]);
-		else
-			this.heap[textarea.id].rules = this.rules(this.isHTML(textarea.value) ? model.HTML : model.JS);
-		/*-- renderização inicial --*/
-		this.render(textarea);
-		return;
-	},
-	/**. '{void insertKey(node textarea, string char)}: Adiciona o caractere '{char} na posição atual do seletor no '{textarea}.**/
-	insertKey: function(textarea, char) {
-		const start = textarea.selectionStart;
-    const end   = textarea.selectionEnd;
-		/*-- moderno --*/
-		if ("setRangeText" in textarea) {
-			textarea.setRangeText(char, start, end, "end");
-			textarea.selectionStart = textarea.selectionEnd = textarea.selectionStart;
-		}
-		/*-- antigo --*/
-		else {
-	    const before = textarea.value.substring(0, start);
-	    const after  = textarea.value.substring(end);
-	    textarea.value = before + char + after;
-  	  textarea.selectionStart = start + char.length;
-  	  textarea.selectionEnd   = start + char.length;
-		}
-	},
-	/**. '{void keydown(object ev)}: Manipulador para habilitar e desabilitar a edição do código e tecla kbd{tab}.**/
-	keydown: function(ev) {
-		/*-- habilitar/desabilitar edição --*/
-		if (ev.key === "Escape") {
-			ev.target.readOnly = !ev.target.readOnly;
-			if (ev.target.readOnly) ev.target.focus();
-		}
-		/*-- habilitar tab na edição --*/
-		else 	if (ev.key === "Tab" && !ev.target.readOnly) {
-			ev.preventDefault();
-			if (!ev.shiftKey) {
-				this.insertKey(ev.target, "\t");
-      	this.render(ev.target);
-      }
-		}
-		return;
-	},
-	/**. '{void input(object ev)}: Manipulador para editar o código.**/
-	input: function(ev) {
-		return this.render(ev.target);
-	},
-	/**. '{void handleEvent(object ev)}: Disparador de manipulação chamado durante os eventos '{input}.**/
-	handleEvent: function(ev) {
-		/*-- retornar se o textarea não estiver na pilha --*/
-		if (!(ev.target.id in this.heap))      return;
-		/*-- retornar ao manipular quando não permitido --*/
-		if (!this.heap[ev.target.id].editable) return;
-		/*-- chamar eventos --*/
-		if (ev.type in this) this[ev.type](ev);
-		return;
-	},
+
+
+
+
+
 };
 __CSS.push(`/*-- CODE --*/
 .css-wd-code {

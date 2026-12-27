@@ -238,33 +238,29 @@ const WDDATASET = {
 		if (data) __DEVICE.attach(ev.target, data);
 		return;
 	},
-
-
-
-
-
-
-	/*
-	|'{url}|Sim|Sim|Sim|Dado obrigatório que define o alvo da requisição ou leitura.|
-	|'{call}|Sim|Sim|Sim|Disparador a ser chamado durante a interação.|
-	|'{type}|Sim|Sim|Sim|Define o tipo de resposta.|
-	|'{timeout}|Sim|Não|Sim|Inteiro que define o tempo máximo da interação em milissegundos, se implementado.|
-	|'{headers}|Sim|Não|Sim|Define o cabeçalho com as informações a enviar na interação.|
-	|'{body}|Sim|Não|Sim|Define os dados a serem enviados na interação.|
-	|'{method}|Sim|Não|Sim|Define a forma a realizar a interação (GET, POST, HEAD...).|
-	- a{async}@href{https://developer.mozilla.org/pt-BR/docs/Web/API/XMLHttpRequest#async}target{_blank} (boolean);
-	- a{user}@href{https://developer.mozilla.org/pt-BR/docs/Web/API/XMLHttpRequest#user}target{_blank} (string);
-	- a{password}@href{https://developer.mozilla.org/pt-BR/docs/Web/API/XMLHttpRequest#password}target{_blank} (string);
-	- a{withCredentials}@href{https://developer.mozilla.org/en-US/docs/Web/API/XMLHttpRequest/withCredentials}target{_blank} (boolean);
-	- a{overrideMimeType}@href{https://developer.mozilla.org/pt-BR/docs/Web/API/XMLHttpRequest#overridemimetype}target{_blank}
-	*/
-
+	/**. '{void wdForm(object ev)}: Define regra para submissão de formulário HTML (ver '{__FORMDATA} e '{__REQUEST}):
+	|Nome|Tipo|Opcional|Descrição|
+	|'{url}|string|Sim|Define o alvo da requisição ou, se não informado, o valor de '{action} do formulário.|
+	|'{method}|string|Sim|Define o método da requisição ou, se não informado, o valor de '{method} do formulário.|
+	|'{call}|function|Sim|Disparador a ser chamado durante a requisição.|
+	|'{check}|function|Sim|Disparador a ser chamado durante a interação com o formulário.|
+	|""Propriedades básicas do atributo wdForm, para mais informações ver os objetos de origem""|**/
 	wdForm: function(ev) {
 		const data = this.attr(ev.target.dataset.wdForm, {
 			call: "function", timeout: "number", async: "boolean", withCredentials: "boolean", check: "function"
 		});
 		delete ev.target.dataset.wdForm;
 		if (data) __FORMDATA.attach(ev.target, data);
+		return;
+	},
+
+
+
+	//FIXME ver se isso dará certo
+	wdCode: function(ev) {
+		const data = this.attr(ev.target.dataset.wdCode, {init: "regexp", open: "regexp", last: "regexp", start: "regexp"});
+		delete ev.target.dataset.wdCode;
+		if (data) __CODE.attach(ev.target, data);
 		return;
 	},
 
