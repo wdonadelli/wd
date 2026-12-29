@@ -1,34 +1,40 @@
 /**
 #3 Código Fonte
 	O objeto '{__CODE} renderiza uma condificação genérica para o formato HTML, atribuindo-a coloração:
-	- As regras são definidas por meio de um objeto, cuja propriedade define o seu nome;
-	- A propriedade '{main} é obrigatória e define as regras da camada externa do código (principal); e
-	- Cada regra é um objeto contendo os parâmetros que definem o início e o encerramenta da captura (escopo), sua coloração (destaque) e as regras internas.
-	. Início da Captura do Escopo:
-		. As propriedades '{init} e '{open} são expressões regulares que definem os componentes para iniciar o escopo;
-		. Na propriedade '{init}, os componentes definidos participam do destaque;
-		. Na propriedade '{open}, os componentes definidos não participam do destaque; e
-		. A propriedade '{init} é prevalente sobre '{open}, sendo obrigatória uma delas;
-	. Fim da Captura do Escopo:
-		. As propriedades '{last} e '{close} são expressões regulares que definem os componentes para encerrar o escopo;
-		. Na propriedade '{last}, os componentes definidos participam do destaque;
-		. Na propriedade '{close}, os componentes definidos não participam do destaque; e
-		. A propriedade '{last} é prevalente sobre '{close}, sendo obrigatória uma delas.
+	- As regras de destaque (cores) são definidas por meio de um objeto;
+	- Cada propriedade de um objeto corresponde a uma regra, cujo tipo deve ser também um objeto;
+	- A propriedade obrigatória '{main} define a regra principal, aplicada à camada externa do código;
+	- A propriedade '{main} não possui regras de abertura e encerramento de escopo e não pode copiar os parâmetros de outras regras;
+	. Abertura do Escopo:
+		. As propriedades obrigatórias '{init} ou '{open} são strings ou expressões regulares que definem os elementos que marcam o início do escopo;
+		. Na propriedade '{init}, os elementos definidos participam do destaque;
+		. Na propriedade '{open}, os elementos definidos não participam do destaque; e
+		. A propriedade '{init} é prevalente sobre '{open} quando ambas são informadas;
+	. Encerramento do Escopo:
+		. As propriedades obrigatórias '{last} ou '{close} são strings ou expressões regulares que definem os elementos que marcam o fim do escopo;
+		. Na propriedade '{last}, os elementos definidos participam do destaque;
+		. Na propriedade '{close}, os elementos definidos não participam do destaque; e
+		. A propriedade '{last} é prevalente sobre '{close} quando ambas são informadas.
 		. Na propriedade '{last} há avanço na leitura do código, o que não ocorre com a propriedade '{close}; FIXME por quê?
-	. Coloração do Escopo (Destaque):
-		. A propriedade '{fg} é uma string que define a cor CSS da fonte a ser aplicada ao escopo.
-		. A propriedade '{bg} é uma string que define a cor CSS de fundo a ser aplicada ao escopo.
-	. Regras Internas do Escopo (subregras):
-		. A propriedade '{rules} define as regras internas de cada escopo;
-		. Trata-se de uma lista contendo o nome (strings) das regras definidas no objeto principal para serem aplicadas dentro do escopo;
-		. Esse é a única propriedade avaliada em '{main};
-		. A regra '{main} e a própria regra do escopo não podem ser definidas como regra interna;
-		. A mesma regra pode ser utilizada em diversos escopos e será avaliada na ordem definida na lista.
+	. Destaque do Escopo:
+		. As propriedades opcionais '{fg} e '{bg} são strings que definem o parâmetro de cores do escopo;
+		. A propriedade '{fg} define a cor da fonte; e
+		. A propriedade '{bg} define a cor de fundo.
+	. Regras do Escopo:
+		. Cada escopo pode conter subregras, que serão checads durante sua existência;
+		. A propriedade opcional '{rules} é uma lista de nomes que define as regras internas de cada escopo;
+		. Os nomes devem correspondem às propriedades do objeto principal;
+		. Não é possível utilizar '{main} ou a própria regra como regra interna; e
+		. Uma mesma regra pode ser aplicada em diversos escopos e será avaliada na ordem definida na lista.
 	. Copiando Regras:
-		. A propriedade '{copy} é uma string que permite copiar as configurações de outra regra definida;
-		. Não é possível copiar a regra '{main} assim como se autocopiar; e
-		. As propriedades da regra definida será copiada e apenas as propriedades informadas serão sobrescritas.**/
+		. É possível criar uma regra copiando os parâmetros de outra regra existente a partir da propriedade '{copy};
+		. A propriedade '{copy} é uma string que identifica qual a regra existente a ser copiada;
+		. Não é possível copiar a regra '{main} nem se autocopiar;
+		. Os parâmetros informados irão se sobrepor aos parâmetros da regra copiada; e
+		. Útil para evitar reescrever diversas vezes a mesma regra para aplicá-la em escopos distintos.**/
 const __CODE = {
+	/**. '{object heap}: Guarda os registros da regras aplicadas aos códigos para edição.**/
+	heap: {},
 	/**. '{string swap(string str)}: Retorna a string transformada em formato HTML (caracteres especiais).**/
 	swap: function(str) {
 		return str
@@ -42,12 +48,7 @@ const __CODE = {
 		const html = /\<html(\s.*?|\s*)\>(.*)\<\/html(\s+)?\>$/i;
 		return code[0] === "<" && html.test(code);
 	},
-	/**. '{regexp atom(any base)}: Adequa o valor recebido para expressão regular destinada a captura de escopos.**/
-	atom: function(base) {
-		if (typeof base === "object" && base instanceof RegExp)
-			return new RegExp("^"+base.source.replace(/^\^/, ""), base.flags);
-		return new RegExp("^"+String(base).normalize().replace(/(\W)/g, `\\$1`));
-	},
+
 
 
 	//TODO testando JS
@@ -58,65 +59,18 @@ const __CODE = {
 		quote:   {init: `'`,  last: `'`, fg: "green", rules: ["escape2"]},
 		strCode: {init: "${", last: "}", fg: "blue",   rules: ["quotes", "quote"]},
 		string:  {init: "`",  last: "`", fg: "green", rules: ["escape", "strCode"]},
-		main:    {rules: ["escape", "quotes", "quote"]}
+		main:    {fg: "white", bg: "black", rules: ["escape", "quotes", "quote", "none"]},
+		copy: {copy: "main"},
+		auto: {copy: "auto"},
+		none:   {init: `x`,  last: `x`, fg: "green", rules: ["loko", "string"]},
+		basta: 1232
 	},
 
 
 
 
 
-	/**. '{array rules(array list)}: Adequa as regras de escopo para uso da ferramenta.**/
-	rules: function(rules, name, driver) {
-		const rule = rules[name];
-		/*-- checagem de regras --*/
-		if (name in driver)       return;
-		if (!(name in rules))     throw new Error(`Regra não encontrada!`);
-		if (!__Type(rule).object) throw new Error(`Erro na definição da regra!`);
-		/*-- definindo regra no direcionador --*/
-		driver[name] = Object.create(null);
-		driver[name].name = name;
-		/*-- copiando regra de outro escopo (não pode copiar main e nem se autocopiar) --*/
-		if (name !== "main" && "copy" in rule && rule.copy in rules && rules.copy !== "main" && rules.copy !== name) {
-			this.rules(rules, rule.copy, driver);
-			Object.assign(driver[name], driver[rule.copy]);
-		}
-		/*-- regras internas do escopo (não pode ser main ou autocopiar) --*/
-		const RULES = Array.isArray(rule.rules) ? rule.rules : (Array.isArray(driver[name].rules) ? driver[name].rules : []);
-		driver[name].rules = RULES.map(function(v,i,a) {
-			if (v === "main" || name === v) return null;
-			this.rules(rules, v, driver);
-			return driver[v];
-		}, this).filter(function(v,i,a) {return v !==  null;});
-		if (name === "main") return;
-		/*-- cores do escopo --*/
-		driver[name].fg = rule.fg ? rule.fg : (driver[name].fg ? driver[name].fg : "inherit");
-		driver[name].bg = rule.bg ? rule.bg : (driver[name].bg ? driver[name].bg : "inherit");
-		/*-- abertura/encerramento do escopo --*/
-		const INIT = rule.init ? "init" : (rule.open  ? "open"  : (driver[name].init ? "init" : "open"));
-		const LAST = rule.last ? "last" : (rule.close ? "close" : (driver[name].last ? "last" : "close"));
-		driver[name][INIT] = rule.init || rule.open  ? this.atom(rule[INIT]) : (driver[name].init || driver[name].open  ? driver[name][INIT] : null);
-		driver[name][LAST] = rule.last || rule.close ? this.atom(rule[LAST]) : (driver[name].last || driver[name].close ? driver[name][LAST] : null);
-		if (!driver[name][INIT] || !driver[name][LAST]) throw new Error(`Falha na delimitação do escopo!`);
-		return;
-		//FIXME apagar isso
-		return !Array.isArray(list) ? [] : list.map(function(v,i,a) {
-			/*-- checando item --*/
-			if (v === null || typeof v !== "object") return null;
-			/*-- capturando e checando atributos de extremidades --*/
-			let init = "init" in v ? "init" : ("open"  in v ? "open"  : null);
-			let last = "last" in v ? "last" : ("close" in v ? "close" : null);
-			if (init === null || last === null) return null;
-			/*-- capturando e checando valores de extremidades --*/
-			const rule = {};
-			rule[init] = this.atom(v[init]);
-			rule[last] = this.atom(v[last]);
-			rule.rules = this.rules(v.rules);
-			rule.look  = String(v.look);;
-			if (rule[init] === null || rule[last] === null) return null;
-			/*-- retornando regra --*/
-			return rule;
-		}, this).filter(function(v,i,a) {return v !== null;});
-	},
+
 	/**. '{object match(string code, array rules)}: Checa o casamento de alguma regra no início do código e a retorna ou nulo.**/
 	match: function(code, rules) {
 		for (let i = 0; i < rules.length; i++) {
@@ -125,12 +79,19 @@ const __CODE = {
 		}
 		return null;
 	},
+
+
+
+
+
+
+	//FIXME original
 	/**. '{object encode(object data, object scope, array rules)}: Construtor da estrutura HTML do código:
 	|Argumento|Descrição|
 	|data|Objeto que contém os dados da estrutura, utilizado para administrar a evoluçao da contrução.|
 	|scope|Regra de abertura e encerramento do escopo.|
 	|rules|Regas vigentes dentro do escopo.|**/
-	encode:  function(data, scope, rules) {
+	encode2:  function(data, scope, rules) {
 		/*-- dados da análise --*/
 		const INIT  = scope === null ? null : ("init" in scope ? "init" : "open");
 		const LAST  = scope === null ? null : ("last" in scope ? "last" : "close");
@@ -149,7 +110,6 @@ const __CODE = {
 		while(data.i < data.code.length) {
 			let text = data.code.slice(data.i);
 			let rule = this.match(text, rules);
-			//console.log(rule)
 			/*-- regra localizada --*/
 			if (rule !== null) {
 				this.encode(data, rule, rule.rules);
@@ -175,91 +135,179 @@ const __CODE = {
 		}
 		return data;
 	},
-	/**. '{string code(string code, array rules)}: Retorna a string renderizada do código no formato HTML. O método não tem por objetivo corrigir erros no código fonte, apenas define uma forma de destaque genérico. O argumento '{rules} deve ser o retorno do método '{rules}.**/
-	code: function(code, rules) {
+
+
+
+
+
+
+	encode: function(code, driver, scope, html) {
+		scope = Array.isArray(scope) ? scope : ["main"];
+		html  = Array.isArray(html)  ? html   : [];
+		/*-- localizar a abertura ou o fechamento de escopo mais próximo --*/
+		const rule = [scope[0]].concat(driver[scope[0]].rules);
+		const next = rule.reduce(function(next,v,i,a) {
+			if (v === "main") return next;
+			const rule = driver[v];
+			const INIT = rule.init ? "init" : "open";
+			const LAST = rule.last ? "last" : "close";
+			const find = code.match(rule[i === 0 ? LAST : INIT]);
+			const data = find === null ? null : {name: v, find: find, type: i === 0 ? LAST : INIT, rule: rule};
+			return data === null ? next : (next === null ? data : (data.find[1].length < next.find[1].length ? data : next));
+		}, null);
+		if (next === null) {
+			html.push(this.swap(code));
+			html.push(("</span>").repeat(scope.length-1));
+			//for (let i = 1; i < scope.length; i++)
+//				html.push("</span>");
+			return html;
+		}
+		if (next.type === "init") {
+			html.push(this.swap(next.find[1]));
+			html.push(`<span style="color: ${next.rule.fg}; background-color: ${next.rule.bg}">`);
+			html.push(this.swap(next.find[2]));
+			scope.unshift(next.name)
+			code = code.replace(next.find[0], "");
+			return this.encode(code, driver, scope, html);
+		}
+		if (next.type === "last") {
+			html.push(this.swap(next.find[0]));
+			html.push(`</span>`);
+			scope.shift()
+			code = code.replace(next.find[0], "");
+			return this.encode(code, driver, scope, html);
+		}
+		if (next.type === "open") {
+			html.push(this.swap(next.find[0]));
+			html.push(`<span style="color: ${next.rule.fg}; background-color: ${next.rule.bg}">`);
+			scope.unshift(next.name)
+			code = code.replace(next.find[0], "");
+			return this.encode(code, driver, scope, html);
+		}
+		if (next.type === "close") {
+			html.push(this.swap(next.find[1]));
+			html.push(`</span>`);
+			scope.shift()
+			code = code.replace(next.find[1], "");
+			return this.encode(code, driver, scope, html);
+		}
+		return html;
+	},
+
+
+
+
+
+	//FIXME original
+	/**. '{string code(string code, object driver)}: Retorna a string renderizada do código no formato HTML. O método não tem por objetivo corrigir erros no código fonte, apenas define uma forma de destaque genérico. O argumento '{driver} deve ser o retorno do método '{rules}.**/
+	code: function(code, driver) {
 		const line = `<span class="css-wd-code-line"></span>`;
 		const data = {code: String(code).normalize(), html: [], i: 0};
-		this.encode(data, null, rules);
+		this.encode(data, null, driver);
 		const html = data.html.join("").split("\n");
 		return line + html.join("\n" + line);
 	},
 
-	/**. '{object heap}: Guarda os registros da regras aplicadas aos códigos para edição.**/
-	heap: {},
-	/**. '{void render(node textarea)}: Obtem o valor do elemento i{textarea} e o transfere renderizado para elemento de fundo.**/
-	render: function(textarea) {
-		if (textarea.id in this.heap) {
-			const code = this.code(textarea.value, this.heap[textarea.id].rules);
-			const swap = textarea.parentElement.querySelector(".css-wd-code-root");
-			const root = __HTML("pre", {className: "css-wd-code-root", innerHTML: code, tabIndex: -1, translate: false});
-			if (swap === null)
-				textarea.parentElement.appendChild(root);
-			else
-				textarea.parentElement.replaceChild(root, swap);
-		}
-		return;
+
+
+	/**. '{void render(node textarea, object driver)}: Obtem o valor de '{textarea} e o transfere renderizado para um elemento de fundo.**/
+	render: function(textarea, driver) {
+		const code = this.code(textarea.value, driver);
+		const swap = textarea.parentElement.getElementsByTagName("pre")[0];
+		const root = __HTML("pre", {innerHTML: code, translate: false});
+		if (swap) swap.remove();
+		textarea.parentElement.appendChild(root);
 	},
 
 
-	/**. '{void attach(node form, object devices)}: Atribui o mecanismo de controle, submissão e requisição a partir de um formulário HTML:
-	|Argumento|Descrição|
-	|'{form}|Formaulário HTML a receber a ferramenta|
-	|'{config}|Propriedades para a checagem e requisição|**/
+
+	//FIXME original
+	/**. '{regexp atom(any base)}: Adequa o valor recebido para expressão regular destinada a captura de escopos.**/
+	atom2: function(base) {
+		if (typeof base === "object" && base instanceof RegExp)
+			return new RegExp("^"+base.source.replace(/^\^/, ""), base.flags);
+		return new RegExp("^"+String(base).normalize().replace(/(\W)/g, `\\$1`));
+	},
+	//TODO reescrevendo
+	/**. '{regexp atom(any base)}: Adequa o valor recebido para expressão regular destinada a captura de escopos.**/
+	atom: function(base) {
+		const re   = typeof base === "object" && base instanceof RegExp;
+		const data = re ? base.source.replace(/(^\^|\$$)/g, "") : String(base).normalize().replace(/(\W)/g, `\\$1`);
+		return new RegExp(`^(.*?)(${data})`, re ? base.flags : "");
+	},
 
 
 
 
 
-	//FIXME
-	/**. '{void attach(node textarea, any rules, boolean editable)}: Prepara o '{textarea} para renderização do código:
+
+	/**. '{void driver(object rules, string name, object driver)}: Adequa as regras de escopo para um direcionador.**/
+	driver: function(rules, name, driver) {
+		/*-- regra já analisada --*/
+		if (name in driver) return;
+		/*-- regra não é um objeto --*/
+		if (!__Type(rules[name]).object)
+			throw new TypeError(`Erro na definição da regra!`);
+		/*-- definindo regra do direcionador --*/
+		const rule = rules[name];
+		driver[name] = Object.create(null);
+		driver[name].name = name;
+		/*-- copiando regra, exceto autocópia e main, que não pode copiar nem ser copiado --*/
+		if (rule.copy && name !== "main" && rule.copy !== "main" && rule.copy !== name) {
+			this.driver(rules, rule.copy, driver);
+			Object.assign(driver[name], driver[rule.copy]);
+		}
+		/*-- cores do escopo --*/
+		driver[name].fg = rule.fg ? rule.fg : (driver[name].fg ? driver[name].fg : "inherit");
+		driver[name].bg = rule.bg ? rule.bg : (driver[name].bg ? driver[name].bg : "inherit");
+		/*-- regras internas do escopo, exceto main e autocópia --*/
+		const RULES = Array.isArray(rule.rules) ? rule.rules : (Array.isArray(driver[name].rules) ? driver[name].rules : []);
+		driver[name].rules = RULES.filter(function(v,i,a) {
+			if (v === "main" || name === v || !rules[v]) return false;
+			this.driver(rules, v, driver);
+			return true;
+		}, this);
+		/*-- abertura/encerramento do escopo --*/
+		if (name === "main") return;
+		const INIT = rule.init ? "init" : (rule.open  ? "open"  : (driver[name].init ? "init" : "open"));
+		const LAST = rule.last ? "last" : (rule.close ? "close" : (driver[name].last ? "last" : "close"));
+		driver[name][INIT] = rule.init || rule.open  ? this.atom(rule[INIT]) : (driver[name].init || driver[name].open  ? driver[name][INIT] : null);
+		driver[name][LAST] = rule.last || rule.close ? this.atom(rule[LAST]) : (driver[name].last || driver[name].close ? driver[name][LAST] : null);
+		if (!driver[name][INIT] || !driver[name][LAST]) throw new Error(`Falha na delimitação do escopo!`);
+		return;
+	},
+	/**. '{void attach(node textarea, object rules, boolean editable)}: Prepara o '{textarea} para renderização do código:
 	|Argumento|Tipo|Descrição|
-	|textarea|node|Campo de formulário para definir o texto do código|
-	|rules|array|Uma lista de objetos contendo as regras de captura (ver método '{rules})|
-	|rules|string|Carrega um modelo de capturas pré-definido (ver propriedade '{template})|
-	|editable|boolean|Se verdadeiro, será permitida a edição do código via teclado|
-	. Quando o argumento '{editable} for definido como verdadeiro e o foco estiver sobre o editor, a tecla kbd{Esc} permitirá alternar a habilitação da edição do texto possibilitando o uso da tecla kbd{Tab} para manipular o código ou navegar pela página.**/
+	|'{textarea}|Campo de formulário para definir como editor do código|
+	|'{rules}|Um objeto contendo as regras dos escopos|
+	|'{editable}|Se verdadeiro, será permitida a edição do código via teclado|
+	. Se '{editable} for verdadeiro e o foco estiver sobre o editor, a tecla kbd{Esc} permitirá alternar a habilitação da edição do texto possibilitando o uso da tecla kbd{Tab} para manipular o código ou navegar pela página.**/
 	attach: function(textarea, rules, editable) {
 		if (!(textarea instanceof HTMLTextAreaElement)) return;
-		const driver = {};
-		this.rules(rules, "main", driver);
+		const driver = Object.create(null);
+		this.driver(rules, "main", driver);
 		const data = {
-		  attr:   __HEAP.getAttr(textarea,  "class", "readonly", "spellcheck", "translate", "disabled"),
+		  attr:   __HEAP.getAttr(textarea,  "class", "readonly", "spellcheck", "translate", "disabled", "style", "value"),
 		  rules: rules,
 		  driver: driver,
 		  editable: editable === true,
 		  frame: __HTML("div", {className: "css-wd-code", translate: false}),
 		};
 		__HEAP.attach(textarea, data, this);
-		/*-- construir editor ainda não definido --*/
+		/*-- construir editor --*/
 		__HTML(textarea, {
-			className:  "css-wd-code-edit",
+			className:  "",
 			readOnly:   true,
 			id:         __ID.id(textarea),
 			spellcheck: false,
 			translate:  false,
 			disabled:   false,
+			style:      `color: ${data.driver.fg}; background-color: ${data.driver.bg}`,
 			addEventListener: {keydown: this, input: this}
 		});
 		textarea.parentElement.replaceChild(data.frame, textarea);
-		frame.appendChild(textarea);
-		//TODO
-
-
-
-
-
-		/*-- configurando a pilha --*/
-		this.heap[textarea.id] = {editable: editable === true};
-		/*-- definindo regras --*/
-		const model = this.template;
-		if (Array.isArray(rules))
-			this.heap[textarea.id].rules = this.rules(rules);
-		else if (String(rules).toUpperCase() in model)
-			this.heap[textarea.id].rules = this.rules(model[rules.toUpperCase()]);
-		else
-			this.heap[textarea.id].rules = this.rules(this.isHTML(textarea.value) ? model.HTML : model.JS);
-		/*-- renderização inicial --*/
-		this.render(textarea);
+		data.frame.appendChild(textarea);
+		this.render(textarea, data.driver);
 		return;
 	},
 	/**. '{void detach(node textarea)}: Remove o mecanismo de destaque de codificação.**/
@@ -268,7 +316,7 @@ const __CODE = {
 		if (data === null) return;
 		__HEAP.resetAttr(data.attr);
 		__HTML(textarea, {removeEventListener: {keydown: this, input: this}});
-		textarea.parentElement.replaceChild(textarea, data.frame);
+		data.frame.parentElement.replaceChild(textarea, data.frame);
 		data.frame.remove();
 		return;
 	},
