@@ -296,6 +296,7 @@ fullscreen https://developer.mozilla.org/en-US/docs/Web/CSS/:fullscreen*/
 /*-- Variáveis --*/
 :root {
 	--var-js-wd-font-family:  Helvetica, Arial, Lucida Sans, sans-serif;
+	--var-js-wd-font-code:    'DejaVu Sans Mono', 'Liberation Mono', 'Cascadia Code', Consolas, ui-monospace, Menlo, Monaco, 'Courier New', monospace;
 	--var-js-wd-font-size:    14px;
 	--var-js-wd-hover:        rgba(204,204,204,0.2);
 	--var-js-wd-panel-border: thin solid rgba(204,204,204,0.3);
@@ -315,7 +316,7 @@ fullscreen https://developer.mozilla.org/en-US/docs/Web/CSS/:fullscreen*/
 	--var-js-wd-z-index-3: 9996;
 	--var-js-wd-move-edge: 15px;
 	--var-js-wd-font-type: Verdana, sans-serif, monospace;
-	--var-js-wd-font-code: Fira Mono, DejaVu Sans Mono, Menlo, Consolas, Liberation Mono, Monaco, Lucida Console, monospace;
+
 	--var-js-wd-font-size: 12px;
 }
 /*-- Animações --*/

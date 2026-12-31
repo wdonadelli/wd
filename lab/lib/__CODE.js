@@ -1,10 +1,12 @@
 /**
 #3 Código Fonte
 	O objeto '{__CODE} renderiza uma condificação genérica para o formato HTML, atribuindo-a coloração:
+	- A ferramenta pode ser aplicada apenas ao elemento '{textarea}, que pode ser editável ou não (padrão);
 	- As regras de destaque (cores) são definidas por meio de um objeto;
 	- Cada propriedade do objeto corresponde a uma regra, cujo tipo deve ser também um objeto;
 	- A propriedade obrigatória '{main} define a regra principal, aplicada à camada externa do código;
-	- A propriedade '{main} não possui regras de abertura e encerramento de escopo e não pode copiar os parâmetros de outras regras; e
+	- A propriedade '{main} não possui regras de abertura e encerramento de escopo e não pode copiar os parâmetros de outras regras;
+	- Para as regras definidas com expressão regular, é possível aplicar a i{flag} '{i} para desconsiderar o tamanho da caixa;
 	- A ferramenta não tem o objetivo corrigir erros no código fonte, apenas define uma forma de destaque genérico.
 #4 Abertura do Escopo
 	- As propriedades obrigatórias '{init} ou '{open} são strings ou expressões regulares que definem os elementos que marcam o início do escopo;
@@ -14,9 +16,9 @@
 #4 Encerramento do Escopo
 	- As propriedades obrigatórias '{last} ou '{close} são strings ou expressões regulares que definem os elementos que marcam o fim do escopo;
 	- Na propriedade '{last}, os elementos definidos participam do destaque;
-	- Na propriedade '{close}, os elementos definidos não participam do destaque; e
-	- A propriedade '{last} é prevalente sobre '{close} quando ambas são informadas.
-	- Na propriedade '{last} há avanço na leitura do código, o que não ocorre com a propriedade '{close}; FIXME por quê?
+	- Na propriedade '{close}, os elementos definidos não participam do destaque;
+	- A propriedade '{last} é prevalente sobre '{close} quando ambas são informadas; e
+	- Na propriedade '{last} há avanço na leitura do código, o que não ocorre com a propriedade '{close};
 #4 Destaque do Escopo
 	- As propriedades opcionais '{fg} e '{bg} são strings que definem o parâmetro de cores do escopo;
 	- A propriedade '{fg} define a cor da fonte; e
@@ -32,10 +34,12 @@
 	- A propriedade '{copy} é uma string que identifica qual a regra existente a ser copiada;
 	- Não é possível copiar a regra '{main} nem se autocopiar;
 	- Os parâmetros informados irão se sobrepor aos parâmetros da regra copiada; e
-	- Útil para evitar reescrever diversas vezes a mesma regra para aplicá-la em escopos distintos.**/
+	- Útil para evitar reescrever diversas vezes a mesma regra para aplicá-la em escopos distintos.
+#4 Campo Editável
+	- A ferramenta não possui o objetivo de ser um editor de código, portanto, não espere bom desempenho ao habilitar a edição;
+	- Para habilitar a edição do campo, quando assim permitido, acione a tecla '{Enter} ou dê um duplo clique sobre o campo; e
+	- Para desabilitar a edição, acione a tecla '{esc} ou mude o foco do campo.**/
 const __CODE = {
-	/**. '{object heap}: Guarda os registros da regras aplicadas aos códigos para edição.**/
-	heap: {},
 	/**. '{string swap(string str)}: Retorna a string transformada em formato HTML (caracteres especiais).**/
 	swap: function(str) {
 		return str
@@ -49,26 +53,6 @@ const __CODE = {
 		const html = /\<html(\s.*?|\s*)\>(.*)\<\/html(\s+)?\>$/i;
 		return code[0] === "<" && html.test(code);
 	},
-
-
-
-	//TODO testando JS ----------------------------------------------------------------------
-	JS: {
-		escape:  {init: "\\", last: /./, fg: "red", rules: ["escape"]},
-		escape2: {copy: "escape", fg: "violet", rules: ["main"]},
-		quotes:  {copy: "quotes", init: `"`,  last: `"`, fg: "green", rules: ["escape2"]},
-		quote:   {init: `'`,  last: `'`, fg: "green", rules: ["escape2"]},
-		strCode: {init: "${", last: "}", fg: "blue",   rules: ["quotes", "quote"]},
-		string:  {init: "`",  last: "`", fg: "green", rules: ["escape", "strCode"]},
-		main:    {fg: "white", bg: "black", rules: ["escape", "quotes", "quote", "none"]},
-		copy: {copy: "main"},
-		auto: {copy: "auto"},
-		none:   {init: `x`,  last: `x`, fg: "green", rules: ["loko", "string"]},
-		basta: 1232
-	},
-	//TODO testando JS ----------------------------------------------------------------------
-
-
 	/**. '{object encode(string code, object driver, array scope, array html)}: Construtor da estrutura HTML do código:
 	|Argumento|Obrigatório|Descrição|
 	|'{code}|Sim|Fragmento do código a buscar escopos|
@@ -81,15 +65,22 @@ const __CODE = {
 		/*-- localizar a abertura ou o fechamento de escopo mais próximo --*/
 		const rule = [scope[0]].concat(driver[scope[0]].rules);
 		const next = rule.reduce(function(next,v,i,a) {
+			/*-- main não tem escopo --*/
 			if (v === "main") return next;
 			const rule = driver[v];
-			const INIT = rule.init ? "init" : "open";
-			const LAST = rule.last ? "last" : "close";
-			const find = code.match(rule[i === 0 ? LAST : INIT]);
-			const data = find === null ? null : {name: v, find: find, type: i === 0 ? LAST : INIT, rule: rule};
-			//FIXME colocar regra para capturar a mais gulosa também
-			return data === null ? next : (next === null ? data : (data.find[1].length < next.find[1].length ? data : next));
+			const type = i === 0 ? (rule.last ? "last" : "close") : (rule.init ? "init" : "open");
+			/*-- retornar valor atual se o escopo não casar --*/
+			if (!rule[type].test(code)) return next;
+			const find = code.match(rule[type]);
+			const data = {name: v, find: find, type: type, rule: rule};
+			/*-- se ainda não definido, retornar o valor encontrado --*/
+			if (next === null) return data;
+			const near = data.find[1].length < next.find[1].length;
+			const long = !near && data.find[1].length === next.find[1].length && data.find[2].length > next.find[2].length;
+			/*-- retornar a captura mais próxima ou, se igual, a mais gulosa --*/
+			return near ? data : (long ? data : next);
 		}, null);
+		//console.log(next)
 		if (next === null) {
 			html.push(this.swap(code));
 			html.push(("</span>").repeat(scope.length-1));
@@ -99,28 +90,28 @@ const __CODE = {
 			html.push(this.swap(next.find[1]));
 			html.push(`<span style="color: ${next.rule.fg}; background-color: ${next.rule.bg}">`);
 			html.push(this.swap(next.find[2]));
-			scope.unshift(next.name)
-			code = code.replace(next.find[0], "");
-			return this.encode(code, driver, scope, html);
-		}
-		if (next.type === "last") {
-			html.push(this.swap(next.find[0]));
-			html.push(`</span>`);
-			scope.shift()
+			scope.unshift(next.name);
 			code = code.replace(next.find[0], "");
 			return this.encode(code, driver, scope, html);
 		}
 		if (next.type === "open") {
 			html.push(this.swap(next.find[0]));
 			html.push(`<span style="color: ${next.rule.fg}; background-color: ${next.rule.bg}">`);
-			scope.unshift(next.name)
+			scope.unshift(next.name);
+			code = code.replace(next.find[0], "");
+			return this.encode(code, driver, scope, html);
+		}
+		if (next.type === "last") {
+			html.push(this.swap(next.find[0]));
+			html.push(`</span>`);
+			scope.shift();
 			code = code.replace(next.find[0], "");
 			return this.encode(code, driver, scope, html);
 		}
 		if (next.type === "close") {
 			html.push(this.swap(next.find[1]));
 			html.push(`</span>`);
-			scope.shift()
+			scope.shift();
 			code = code.replace(next.find[1], "");
 			return this.encode(code, driver, scope, html);
 		}
@@ -128,28 +119,23 @@ const __CODE = {
 	},
 	/**. '{string code(string code, object driver)}: Retorna a string renderizada em código HTML.**/
 	code: function(code, driver) {
-		//FIXME falta as linhas numeradas
 		const line = `<span class="css-wd-code-line"></span>`;
 		const html = this.encode(String(code).normalize(), driver);
-		return html.join("");
-
-		//const html = data.html.join("").split("\n");
-		//return line + html.join("\n" + line);
+		return line + html.join("").split("\n").join("\n" + line);
 	},
 	/**. '{void render(node textarea, object driver)}: Obtem o valor de '{textarea} e o transfere renderizado para um elemento de fundo.**/
 	render: function(textarea, driver) {
 		const code = this.code(textarea.value, driver);
 		const swap = textarea.parentElement.getElementsByTagName("pre")[0];
-		const high = `color: ${driver.main.fg ? driver.main.fg : "inherit"}; background-color: ${driver.main.bg ? driver.main.bg : "inherit"}`
-		const root = __HTML(swap ? swap : "pre", {innerHTML: code, translate: false, style: high, className: ""});
+		const root = __HTML(swap ? swap : "pre", {innerHTML: code, translate: false, style: "", className: ""});
 		if (!swap) textarea.parentElement.appendChild(root);
 		return;
 	},
 	/**. '{regexp atom(any base)}: Adequa o valor recebido para expressão regular destinada a captura de escopos.**/
 	atom: function(base) {
-		const re   = typeof base === "object" && base instanceof RegExp;
-		const data = re ? base.source.replace(/(^\^|\$$)/g, "") : String(base).normalize().replace(/(\W)/g, `\\$1`);
-		return new RegExp(`^(.*?)(${data})`, re ? base.flags : "");
+		const isRE = typeof base === "object" && base instanceof RegExp;
+		const data = isRE ? base.source.replace(/(^\^|\$$)/g, "") : String(base).normalize().replace(/(\W)/g, `\\$1`);
+		return new RegExp(`^([\\s\\S]*?)(${data})`, isRE && base.ignoreCase ? "i" : "");
 	},
 	/**. '{void driver(object rules, string name, object driver)}: Adequa as regras de escopo para um direcionador.**/
 	driver: function(rules, name, driver) {
@@ -198,17 +184,20 @@ const __CODE = {
 		if (!(textarea instanceof HTMLTextAreaElement)) return;
 		const driver = Object.create(null);
 		this.driver(rules, "main", driver);
-		const color = driver.main;
+		const high = {fg: driver.main.fg ? driver.main.fg : "inherit", bg: driver.main.bg ? driver.main.bg : "inherit"};
 		const data = {
 		  attr:   __HEAP.getAttr(textarea,  "class", "readonly", "spellcheck", "translate", "disabled", "style", "value"),
 		  rules: rules,
 		  driver: driver,
 		  editable: editable === true,
-		  frame: __HTML("div", {className: "css-wd-code", translate: false}),
+			frame: __HTML("div", {
+				className: "css-wd-code",
+				translate: false,
+				style: `color: ${high.fg}; background-color: ${high.bg}; caret-color: ${high.fg};`
+			}),
 		};
 		__HEAP.attach(textarea, data, this);
-		//FIXME utilizo o heap do objeto também?
-		/*-- construir editor --*/
+		/*-- construir a estrutura do editor --*/
 		__HTML(textarea, {
 			className:  "",
 			readOnly:   true,
@@ -217,7 +206,7 @@ const __CODE = {
 			translate:  false,
 			disabled:   false,
 			style:      "",
-			addEventListener: {keydown: this, input: this}
+			addEventListener: {keydown: this, input: this, focusout: this, dblclick: this}
 		});
 		textarea.parentElement.replaceChild(data.frame, textarea);
 		data.frame.appendChild(textarea);
@@ -229,15 +218,11 @@ const __CODE = {
 		const data = __HEAP.data(textarea, this);
 		if (data === null) return;
 		__HEAP.resetAttr(data.attr);
-		__HTML(textarea, {removeEventListener: {keydown: this, input: this}});
+		__HTML(textarea, {removeEventListener: {keydown: this, input: this, focusout: this, dblclick: this}});
 		data.frame.parentElement.replaceChild(textarea, data.frame);
 		data.frame.remove();
 		return;
 	},
-
-
-
-
 	/**. '{void insertKey(node textarea, string char)}: Adiciona o caractere '{char} na posição atual do seletor no '{textarea}.**/
 	insertKey: function(textarea, char) {
 		const start = textarea.selectionStart;
@@ -256,163 +241,99 @@ const __CODE = {
   	  textarea.selectionEnd   = start + char.length;
 		}
 	},
-	/**. '{void keydown(object ev)}: Manipulador para habilitar e desabilitar a edição do código e tecla kbd{tab}.**/
+
+
+	/**. '{void focusout(object ev)}: Manipulador para desabilitar edição do código ao perder o foco.**/
+	focusout: function(ev) {
+		ev.target.readOnly = true;
+		return;
+	},
+	/**. '{void dblclick(object ev)}: Manipulador para habilitar edição do código por duplo clique.**/
+	dblclick: function(ev) {
+		const data = __HEAP.data(ev.currentTarget, this);
+		if (data !== null && data.editable) {
+			ev.preventDefault();
+			ev.target.readOnly = false;
+			window.getSelection().removeAllRanges();
+		}
+		return;
+	},
+	/**. '{void keydown(object ev)}: Manipulador para habilitar e desabilitar a edição do código pelo teclado.**/
 	keydown: function(ev) {
-		/*-- habilitar/desabilitar edição --*/
+		const data = __HEAP.data(ev.currentTarget, this);
+		if (data === null || !data.editable) return;
+		/*-- desabilitar edição --*/
 		if (ev.key === "Escape") {
-			ev.target.readOnly = !ev.target.readOnly;
-			if (ev.target.readOnly) ev.target.focus();
+			ev.target.readOnly = true;
+			ev.target.focus();
+			return;
+		}
+		/*-- habilitar edição --*/
+		if (ev.key === "Enter" && ev.currentTarget.readOnly) {
+			ev.preventDefault();
+			ev.target.readOnly = false;
+			return;
 		}
 		/*-- habilitar tab na edição --*/
-		else 	if (ev.key === "Tab" && !ev.target.readOnly) {
+		if (ev.key === "Tab" && !ev.currentTarget.readOnly) {
 			ev.preventDefault();
 			if (!ev.shiftKey) {
 				this.insertKey(ev.target, "\t");
-      	this.render(ev.target);
+      		this.render(ev.target, data.driver);
       }
 		}
 		return;
 	},
 	/**. '{void input(object ev)}: Manipulador para editar o código.**/
 	input: function(ev) {
-		return this.render(ev.target);
+		const data = __HEAP.data(ev.currentTarget, this);
+		return data !== null && data.editable ? this.render(ev.currentTarget, data.driver) : undefined;
 	},
 	/**. '{void handleEvent(object ev)}: Disparador de manipulação chamado durante os eventos '{input}.**/
 	handleEvent: function(ev) {
-		/*-- retornar se o textarea não estiver na pilha --*/
-		if (!(ev.target.id in this.heap))      return;
-		/*-- retornar ao manipular quando não permitido --*/
-		if (!this.heap[ev.target.id].editable) return;
-		/*-- chamar eventos --*/
-		if (ev.type in this) this[ev.type](ev);
-		return;
+		return this[ev.type] ? this[ev.type](ev) : undefined;
 	},
 
 
-
+	//TODO adaptar modelos
 
 	/**. '{object template}: Fornece modelos simplificados (HTML, XML, JS e CSS) de sistemas de capturas**/
-	get template() {
-		const data = {};
-		const type = {};
-
-		/*-- strings --*/
-		data.escape  = {init: "\\", last: /./, look: "css-wd-code-flag",   rules: []};
-		data.quotes  = {init: `"`,  last: `"`, look: "css-wd-code-string", rules: [data.escape]};
-		data.quote   = {init: `'`,  last: `'`, look: "css-wd-code-string", rules: [data.escape]};
-		data.strCode = {init: "${", last: "}", look: "css-wd-code-flag",   rules: [data.quotes, data.quote]};
-		data.string  = {init: "`",  last: "`", look: "css-wd-code-string", rules: [data.escape, data.strCode]};
-
-		/*-- comments --*/
-		data.flagComment  = {init: /(TODO|FIXME|OPTIMIZE|HACK|REVIEW)(?!\w)/, close: /./, look: "css-wd-code-flag", rules: []};
-		data.lineComment  = {init: "//",   close: "\n",  look: "css-wd-code-comment", rules: [data.flagComment]};
-		data.blockComment = {init: "/*",   last: "*/",   look: "css-wd-code-comment", rules: [data.flagComment]};
-		data.xmlComment   = {init: "<!--", last: "-->",  look: "css-wd-code-comment", rules: [data.flagComment]};
-
-		/*-- number --*/
-		data.number  = {init: /(0x[a-fA-F0-9]+|0[bB][01]+|0o[0-7]+|d+n|(\.?\d+|\d+\.\d+)([eE][+-]?\d+)?)(?!\w)/, close: /./, look: "css-wd-code-value", rules: []};
-
-		/*-- JAVASCRIPT ----------------------------------------------------------*/
-		data.jsRule  = {init: `"use strict"`, close: /./, look: "css-wd-code-rule", rules: []};
-		data.jsValue = {init: /(false|null|true|undefined|NaN|Infinity|\d+n)(?!\w)/, close: /./, look: "css-wd-code-value", rules: []};
-		data.jsName  = {init: /(break|case|catch|class|const|continue|debugger|default|delete|do|else|export|extends|finally|for|function|if|import|in|instanceof|new|return|super|switch|throw|try|typeof|var|void|while|with|let|static|yied|await|async|this)(?!\w)/, close: /./, look: "css-wd-code-name", rules: []};
-		//FIXME acho que tem um erro na proxima regexp ":?"?
-		data.jsRegex = {init: /\/(?:\[(:?\\\]|[^\]])*\]|\\.|[^/])*\/[gimuy]?/i, close: /./, look: "css-wd-code-value", rules: []};
-		type.JS = [data.jsRule, data.quotes, data.quote, data.string, data.lineComment, data.blockComment, data.number, data.jsValue, data.jsName, data.jsRegex];
-
-		/*-- CSS -----------------------------------------------------------------*/
-		data.cssFlag  = {init: "!important", close: /./, look: "css-wd-code-flag", rules:[]}
-		data.cssFunc  = {init: /[a-z-]+\(/i,  last: ")", look: "css-wd-code-flag", rules:[data.blockComment, data.quotes, data.quote]}
-		data.cssValue = {open: ":", close: ";", look: "css-wd-code-value", rules: [data.blockComment, data.quotes, data.quote, data.cssFlag, data.cssFunc]};
-		data.cssName  = {open: "{",           close: "}", look: "css-wd-code-name",  rules: [data.blockComment, data.cssValue]};
-		data.cssQuery = {init: /[[*.#a-z:]/i, last:  "}", look: "css-wd-code-scope", rules: [data.blockComment, data.quotes, data.quote, data.cssName]};
-		data.cssRuleScope = {open: "{",  close: "}", look: "css-wd-code-base",  rules: [data.blockComment, data.cssQuery]};
-		data.cssRule      = {init: "@",   last: "}", look: "css-wd-code-rule",  rules: [data.blockComment, data.quotes, data.quote, data.cssRuleScope]};
-		type.CSS     = [data.blockComment, data.cssRule, data.cssQuery];
-
-		/*-- XML -----------------------------------------------------------------*/
-		data.xmlCode  = {init: `&`,                         last: /\w+\;/,  look: "css-wd-code-flag",  rules: []};
-		data.xmlValue = {open: /\=\s*/,                     close: /\W/,    look: "css-wd-code-value", rules: [data.quotes, data.quote]};
-		data.xmlName  = {init: /\s/,                        close: /\/?\>/, look: "css-wd-code-name",  rules: [data.xmlValue]};
-		data.xmlTag   = {init: /\<\/?[a-zA-Z_](\w|[:-])*/,  last: ">",      look: "css-wd-code-scope", rules: [data.xmlName]};
-		data.xmlDoc   = {init: /\<\?[a-zA-Z_](\w|[:-])*/,   last: ">",      look: "css-wd-code-rule",  rules: [data.xmlName]};
-		type.XML      = [data.xmlCode, data.xmlComment, data.xmlTag, data.xmlDoc];
-
-		/*-- HTML ----------------------------------------------------------------*/
-		data.htmlDoc   = {init: /\<\![a-zA-Z_](\w|[:-])*/, last: ">",      look: "css-wd-code-rule",  rules: [data.xmlName]};
-		data.htmlJS    = {open: ">", close: /\<\/script\s*\>/i, look: "css-wd-code-base", rules: type.JS};
-		data.htmlCSS   = {open: ">", close: /\<\/style\s*\>/i,  look: "css-wd-code-base", rules: type.CSS};
-		data.tagScript = {init: /\<script/i, last: /\<\/script\s*\>/i, look: "css-wd-code-scope", rules: [data.xmlName, data.htmlJS]};
-		data.tagStyle  = {init: /\<style/i,  last: /\<\/style\s*\>/i,  look: "css-wd-code-scope", rules: [data.xmlName, data.htmlCSS]};
-		type.HTML      = [data.xmlCode, data.xmlComment, data.tagScript, data.tagStyle, data.xmlTag, data.htmlDoc];
-
-		return type;
-	},
+	template: function(main) {
+		const data = {
+			/*-- caracteres --*/
+			escape:   {init: "\\", last: /./, fg: "violet", rules: []},
+			char:     {init: `'`,  last: `'`, fg: "lime",   rules: ["escape"]},
+			str:      {init: `"`,  last: `"`, fg: "lime",   rules: ["escape"]},
+			tempStr:  {init: "`",  last: "`", fg: "lime",   rules: ["escape", "codeStr"]},
+			codeStr:  {init: "${", last: "}", fg: "violet", rules: ["escape", "char", "str"]},
+			/*-- comentários --*/
+			flagComm: {init: /(TODO|FIXME|OPTIMIZE|HACK|REVIEW)(?!\w)/, close: /./, fg: "violet", rules: []},
+			lineComm: {init: "//",   close: "\n", fg: "darkseagreen", rules: ["flagComm"]},
+			cageComm: {init: "/*",   last: "*/",  fg: "darkseagreen", rules: ["flagComm"]},
+			xmlComm:  {init: "<!--", last: "-->", fg: "darkseagreen", rules: ["flagComm"]},
+			/*-- números --*/
+			decNum:   {init: /(\.?\d+|\d+\.\d+)([eE][+-]?\d+)?(?!\w)/, close: /./, fg: "gold", rules: []},
+			hexNum:   {init: /0x[a-fA-F0-9]+(?!\w)/, close: /./, fg: "gold", rules: []},
+			octNum:   {init: /0o[0-7]+(?!\w)/, close: /./, fg: "gold", rules: []},
+			binNum:   {init: /0[bB][01]+(?!\w)/, close: /./, fg: "gold", rules: []},
+			bigInt:   {init: /\d+n(?!\w)/, close: /./, fg: "gold", rules: []},
+			/*-- javascript --*/
+			jsRule:   {init: `"use strict"`, close: /./, fg: "orange", rules: []},
+			jsValue:  {init: /(false|null|true|undefined|NaN|Infinity)(?!\w)/, close: /./, fg: "gold", rules: []},
+			jsRegex:  {init: /\/[^\*\/](\[(\\\]|[^\]])*\]|\\.|[^/])*\/[gimuy]?/i, close: /./, fg: "gold", rules: []},
+			jsName:   {init: /(break|case|catch|class|const|continue|debugger|default|delete|do|else|export|extends|finally|for|function|if|import|in|instanceof|new|return|super|switch|throw|try|typeof|var|void|while|with|let|static|yied|await|async|this)(?!\w)/, close: /./, fg: "deepskyblue", rules: []},
+			js: {fg: "white", bg: "#202020", rules: ["jsRule", "char", "str", "tempStr", "lineComm", "cageComm", "decNum", "hexNum", "octNum", "binNum", "bigInt", "jsValue", "jsName", "jsRegex"]},
+		};
+		const copy = Object.assign({}, data);
+		copy.main = main in copy ? copy[main] : main;
+		return copy;
 
 
 
 
 
-};
-__CSS.push(`/*-- CODE --*/
-.css-wd-code {
-	display:  block;
-	position: relative;
-	width:    auto;
-	height:   auto;
-	padding:  0;
-	overflow: hidden;
-	border:   thin solid #000000;
-	border-radius: 0.2em;
-}
-.css-wd-code > * {
-	display:         block;
-	width:           auto;
-	height:          auto;
-	margin:          0;
-	padding:         1em 1em 1em 3em;
-	overflow:        hidden;
-	border:          none;
-	font-family:     var(--var-js-wd-font-code);
-	font-size:       16px;/*var(--var-js-wd-font-size);*/
-	font-style:      normal;
-	font-weight:     normal;
-	text-align:      left;
-	text-decoration: none;
-	white-space:     pre-wrap;
-	letter-spacing:  normal;
-	word-break:      break-all;
-	tab-size: 4;
-}
-.css-wd-code > pre {
-	position: relative;
-	z-index:  0;
-	counter-reset: line;
-}
-.css-wd-code > textarea {
-	position: absolute;
-	top:      0;
-	bottom:   0;
-	right:    0;
-	left:     0;
-	z-index:  1;
-	resize:   none;
-	background-color: transparent;
-	-webkit-text-fill-color: transparent;
 
-}
-.css-wd-code-line:before {
-	counter-increment: line;
-  content: counter(line);
-  display: inline-block;
-  width: 2.5em;
-  margin-left: -3em;
-  text-align: right;
-  opacity: 0.3;
-}
-
-/*-- cores --*/
-.css-wd-code-edit    {color: white; background-color: transparent;}
+		const falta = `
 .css-wd-code-root    {color: white; background-color: #202020;}
 .css-wd-code-base    {color: white;}
 .css-wd-code-line    {color: lightsteelblue;}
@@ -423,4 +344,107 @@ __CSS.push(`/*-- CODE --*/
 .css-wd-code-string  {color: lime;}
 .css-wd-code-rule    {color: orange;}
 .css-wd-code-scope   {color: cyan;}
-`);
+
+		/*-- CSS -----------------------------------------------------------------*/
+		data.cssFlag  = {init: "!important", close: /./, look: "css-wd-code-flag", rules:[]}
+		data.cssFunc  = {init: /[a-z-]+\(/i,  last: ")", look: "css-wd-code-flag", rules:[data.blockComment, data.quotes, data.quote]}
+		data.cssValue = {open: ":", close: ";", look: "css-wd-code-value", rules: [data.blockComment, data.quotes, data.quote, data.cssFlag, data.cssFunc]};
+		data.cssName  = {open: "{",           close: "}", look: "css-wd-code-name",  rules: [data.blockComment, data.cssValue]};
+		data.cssQuery = {init: /[[*.#a-z:]/i, last:  "}", look: "css-wd-code-scope", rules: [data.blockComment, data.quotes, data.quote, data.cssName]};
+		data.cssRuleScope = {open: "{",  close: "}", look: "css-wd-code-base",  rules: [data.blockComment, data.cssQuery]};
+		data.cssRule      = {init: "@",   last: "}", look: "css-wd-code-rule",  rules: [data.blockComment, data.quotes, data.quote, data.cssRuleScope]};
+		type.CSS     = [data.blockComment, data.cssRule, data.cssQuery];
+		/*-- XML -----------------------------------------------------------------*/
+		data.xmlCode  = {init: `&`,                         last: /\w+\;/,  look: "css-wd-code-flag",  rules: []};
+		data.xmlValue = {open: /\=\s*/,                     close: /\W/,    look: "css-wd-code-value", rules: [data.quotes, data.quote]};
+		data.xmlName  = {init: /\s/,                        close: /\/?\>/, look: "css-wd-code-name",  rules: [data.xmlValue]};
+		data.xmlTag   = {init: /\<\/?[a-zA-Z_](\w|[:-])*/,  last: ">",      look: "css-wd-code-scope", rules: [data.xmlName]};
+		data.xmlDoc   = {init: /\<\?[a-zA-Z_](\w|[:-])*/,   last: ">",      look: "css-wd-code-rule",  rules: [data.xmlName]};
+		type.XML      = [data.xmlCode, data.xmlComment, data.xmlTag, data.xmlDoc];
+		/*-- HTML ----------------------------------------------------------------*/
+		data.htmlDoc   = {init: /\<\![a-zA-Z_](\w|[:-])*/, last: ">",      look: "css-wd-code-rule",  rules: [data.xmlName]};
+		data.htmlJS    = {open: ">", close: /\<\/script\s*\>/i, look: "css-wd-code-base", rules: type.JS};
+		data.htmlCSS   = {open: ">", close: /\<\/style\s*\>/i,  look: "css-wd-code-base", rules: type.CSS};
+		data.tagScript = {init: /\<script/i, last: /\<\/script\s*\>/i, look: "css-wd-code-scope", rules: [data.xmlName, data.htmlJS]};
+		data.tagStyle  = {init: /\<style/i,  last: /\<\/style\s*\>/i,  look: "css-wd-code-scope", rules: [data.xmlName, data.htmlCSS]};
+		type.HTML      = [data.xmlCode, data.xmlComment, data.tagScript, data.tagStyle, data.xmlTag, data.htmlDoc];`;
+	},
+
+
+
+
+
+};
+__CSS.push(`/*-- CODE --*/
+.css-wd-code {
+	display:         block !important;
+	position:        relative !important;
+	width:           auto !important;
+	height:          auto !important;
+	padding:         0 !important;
+	overflow:        hidden !important;
+	border:          var(--var-js-wd-panel-border);
+	border-radius:   var(--var-js-wd-panel-radius);
+	font-family:     var(--var-js-wd-font-code) !important;
+	font-size:       14px !important;
+	font-style:      normal !important;
+	font-weight:     normal !important;
+	text-align:      left !important;
+	text-decoration: none !important;
+	line-height:     1.5 !important;
+	white-space:     pre-wrap !important;
+	letter-spacing:  normal !important;
+	word-break:      break-word !important;
+	tab-size:        2 !important;
+}
+.css-wd-code > * {
+	margin:          0 !important;
+	padding:         1em 1em 1em 3em !important;
+	border:          none !important;
+	display:         inherit !important;
+	width:           inherit !important;
+	height:          inherit !important;
+	overflow:        inherit !important;
+	border-radius:   inherit !important;
+	font-family:     inherit !important;
+	font-size:       inherit !important;
+	font-style:      inherit !important;
+	font-weight:     inherit !important;
+	text-align:      inherit !important;
+	text-decoration: inherit !important;
+	line-height:     inherit !important;
+	white-space:     inherit !important;
+	letter-spacing:  inherit !important;
+	word-break:      inherit !important;
+	tab-size:        inherit !important;
+	caret-color:     inherit !important;
+}
+.css-wd-code > pre {
+	position:      relative !important;
+	z-index:       0 !important;
+	counter-reset: line !important;
+}
+.css-wd-code > textarea {
+	position: absolute !important;
+	top:      0 !important;
+	bottom:   0 !important;
+	right:    0 !important;
+	left:     0 !important;
+	z-index:  1 !important;
+	resize:   none !important;
+	background-color:        transparent !important;
+	-webkit-text-fill-color: transparent !important;
+}
+.css-wd-code .css-wd-code-line {
+  display:       inline-block !important;
+  width:         3em !important;
+  margin-left:  -3em !important;
+  padding-right: 0.5em;
+  text-align:    right !important;
+  opacity:       0.3 !important;
+}
+
+.css-wd-code .css-wd-code-line:before {
+  counter-increment: line !important;
+  content:           counter(line) !important;
+}`);
